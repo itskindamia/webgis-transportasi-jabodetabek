@@ -64,7 +64,7 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844], [568, 320], [
       assert.equal(eyebrow, "none", "desktop omits the redundant network eyebrow");
       const [headingTransform, selectHeight] = await page.evaluate(() => [getComputedStyle(document.querySelector(".tl-network .tl-panel-heading h2")).textTransform, document.querySelector("#statusSelect").getBoundingClientRect().height]);
       assert.notEqual(headingTransform, "uppercase", "desktop network heading uses sentence case");
-      assert.ok(selectHeight >= 36 && selectHeight <= 40, "desktop status filter uses compact height");
+      assert.ok(selectHeight >= 29 && selectHeight <= 31, "desktop status filter is 30px at 80%-reference density");
     }
     assert.deepEqual(errors, [], "no JavaScript runtime errors");
   });
