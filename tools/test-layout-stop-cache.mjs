@@ -153,6 +153,10 @@ test("D5.3: shared LRT stop route-switch leaves only one active Leaflet popup", 
   const selector = '.leaflet-popup .stop-popup-ui[data-stop-key="LRTJB008_01"]';
   await page.locator(selector).waitFor();
   assert.equal(await page.locator(selector).count(), 1);
+  // Match screenshot QA: Popup → Panel → Popup before the line switch.
+  await page.locator(".leaflet-popup .tl-show-stop-in-panel").click();
+  await page.locator("#tlReturnToPopup").click();
+  await page.locator(selector).waitFor();
   await page.locator('.leaflet-popup [data-route-switch="LRT_JB_CB"]').click();
   await page.waitForFunction(() => currentSelectedRouteId === "LRT_JB_CB");
   await page.locator(selector).waitFor();

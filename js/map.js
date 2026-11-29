@@ -26690,6 +26690,11 @@ function removeStops() {
   for (const marker of stopMarkerByKey.values()) {
     if (marker.isPopupOpen?.()) marker.closePopup();
   }
+  // A shared station may retain a Leaflet Popup from a cached context
+  // which is no longer indexed by stopMarkerByKey. Close those as well.
+  for (const layer of Object.values(map._layers)) {
+    if (layer instanceof L.Popup) map.closePopup(layer);
+  }
 
   if (activeStopLayerCacheKey && stopLayer && stopHitLayer) {
     // Save only detached, complete contexts; keep recently used routes.
