@@ -70,11 +70,19 @@ test("D5 source opens below the fixed action row with one disclosure and reachab
     });
   });
   const before = await positions();
+  const initialPositions = before.flat();
+  const assertFixedActionRow = async () => {
+    // Leaflet can translate the whole popup by a fraction of a CSS pixel.
+    // Allow DOMRect rounding without allowing a layout-unit shift.
+    const current = (await positions()).flat();
+    const maxDrift = Math.max(...current.map((value, index) => Math.abs(value - initialPositions[index])));
+    assert.ok(maxDrift <= 0.001, `all controls stay fixed relative to the action row (drift ${maxDrift}px)`);
+  };
   const normalBackground = await source.evaluate(el => getComputedStyle(el).backgroundColor);
   assert.equal(await source.getAttribute("aria-expanded"), "false");
   await source.press("Enter");
   await page.waitForFunction(() => document.querySelector(".leaflet-popup summary.stop-source-summary")?.getAttribute("aria-expanded") === "true");
-  assert.deepEqual(await positions(), before, "all controls keep the same position relative to the action row");
+  await assertFixedActionRow();
   assert.ok(before.every(box => Math.abs(box[1] - before[0][1]) <= 1));
   assert.notEqual(await source.evaluate(el => getComputedStyle(el).backgroundColor), normalBackground);
   assert.ok(await source.evaluate(el => el === document.activeElement));
@@ -89,7 +97,7 @@ test("D5 source opens below the fixed action row with one disclosure and reachab
   await source.press("Space");
   await page.waitForFunction(() => document.querySelector(".leaflet-popup summary.stop-source-summary")?.getAttribute("aria-expanded") === "false");
   assert.equal(await popup.locator(".stop-source-body").isVisible(), false);
-  assert.deepEqual(await positions(), before);
+  await assertFixedActionRow();
   assert.deepEqual(errors, []);
 });
 
