@@ -26685,16 +26685,30 @@ function updateOneWayStopArrowVisibility() {
 }
 
 function removeStops() {
-  // A cached marker must not keep its Leaflet Popup visible after detaching.
-  // Otherwise changing lines at the same stop can create duplicate popups.
+  // Leaflet fades removed Popup elements. When the same LRT stop is
+  // reopened on another line, the fading DOM can coexist with its new
+  // popup even though the old Popup has already closed.
   for (const marker of stopMarkerByKey.values()) {
+    const popup = marker.getPopup?.();
     if (marker.isPopupOpen?.()) marker.closePopup();
+    popup?.getElement()?.remove();
   }
-  // A shared station may retain a Leaflet Popup from a cached context
-  // which is no longer indexed by stopMarkerByKey. Close those as well.
+
+  // Cached contexts may leave a popup outside the current marker index.
+  // Close those via Leaflet first, then remove their fading DOM.
   for (const layer of Object.values(map._layers)) {
-    if (layer instanceof L.Popup) map.closePopup(layer);
+    if (!(layer instanceof L.Popup) ||
+        !layer.getElement()?.querySelector(".stop-popup-ui")) continue;
+    map.closePopup(layer);
+    layer.getElement()?.remove();
   }
+
+  // A closed Popup can be absent from map._layers but still be fading
+  // in the popup pane. Remove only stale stop popups, not route/POI UI.
+  map.getPane("popupPane")?.querySelectorAll(".leaflet-popup")
+    .forEach(element => {
+      if (element.querySelector(".stop-popup-ui")) element.remove();
+    });
 
   if (activeStopLayerCacheKey && stopLayer && stopHitLayer) {
     // Save only detached, complete contexts; keep recently used routes.
@@ -27096,7 +27110,7 @@ function drawStops(routeId) {
             icon: L.divIcon({
               className: "stop-oneway-indicator",
               html: `<svg class="stop-oneway-indicator-inner" viewBox="0 0 30 30" data-oneway-bearing="${bearing}" style="--stop-oneway-angle:${bearing}deg;--stop-oneway-color:${color}" aria-hidden="true" focusable="false">
-                <path d="M11 7.5 15 2.5 19 7.5 A8.5 8.5 0 1 1 11 7.5Z"/>
+                <path d="M9.5 8.5 15 1.2 20.5 8.5 A8.5 8.5 0 1 1 9.5 8.5Z"/>
               </svg>`,
               iconSize: [30, 30],
               iconAnchor: [15, 15]

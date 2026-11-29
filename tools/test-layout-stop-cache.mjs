@@ -155,11 +155,18 @@ test("D5.3: shared LRT stop route-switch leaves only one active Leaflet popup", 
   assert.equal(await page.locator(selector).count(), 1);
   // Match screenshot QA: Popup → Panel → Popup before the line switch.
   await page.locator(".leaflet-popup .tl-show-stop-in-panel").click();
+  await page.locator("#tlTabRoute").click();
+  await page.locator("#tlTabSelected").click();
   await page.locator("#tlReturnToPopup").click();
   await page.locator(selector).waitFor();
   await page.locator('.leaflet-popup [data-route-switch="LRT_JB_CB"]').click();
-  await page.waitForFunction(() => currentSelectedRouteId === "LRT_JB_CB");
-  await page.locator(selector).waitFor();
+  // Wait for the incoming line to own the Popup, rather than for the old
+  // outgoing DOM node to remain visible during the Leaflet fade.
+  await page.waitForFunction(() =>
+    currentSelectedRouteId === "LRT_JB_CB" &&
+    stopMarkerByKey.get("LRTJB008_01")?.isPopupOpen?.() &&
+    map._popup === stopMarkerByKey.get("LRTJB008_01")?.getPopup()
+  );
   assert.equal(await page.locator(selector).count(), 1,
     "route switch must close the outgoing cached marker popup before opening its replacement");
   const openPopups = await page.evaluate(() => Object.values(map._layers)
