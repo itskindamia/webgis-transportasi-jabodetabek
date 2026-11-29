@@ -11,17 +11,32 @@ on:
       - "tools/capture-d52-oneway-arrows.mjs"
       - ".github/workflows/d52-oneway-arrows.yml"
   workflow_dispatch:
+    inputs:
+      production:
+        description: Verify the published site and capture the production marker
+        type: boolean
+        default: false
 permissions:
   contents: read
+env:
+  D52_BASELINE: 8352c81de442853ab66dcd0c0c0ae650802b6b3a
+  WEBGIS_URL: https://itskindamia.github.io/webgis-transportasi-jabodetabek/
 jobs:
   one-way-direction:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        if: ${{ !inputs.production }}
+        with:
+          ref: ${{ env.D52_BASELINE }}
+          path: d52-baseline
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: '22'
           cache: npm
       - run: npm ci
       - name: Set browser executable
@@ -34,15 +49,36 @@ jobs:
           else
             npx playwright install chromium
           fi
-      - name: Report source integrity digest for changed renderer
-        run: sha256sum js/map.js
+      - name: Report source integrity digests
+        run: sha256sum js/map.js js/stop-direction-arrows.js
       - name: Directional stop marker browser QA
+        if: ${{ !inputs.production }}
         run: node --test --test-reporter=tap tools/test-d52-oneway-arrows.mjs
-      - name: Capture visual review
-        run: node tools/capture-d52-oneway-arrows.mjs
+      - name: Capture before and after with real basemap tiles
+        if: ${{ !inputs.production }}
+        shell: bash
+        run: |
+          capture() {
+            local checkout="$1" version="$2" sha="$3"
+            node "$checkout/tools/serve-layout.mjs" &
+            server_pid=$!
+            trap 'kill "$server_pid"' EXIT
+            curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --show-error --output /dev/null http://127.0.0.1:5173/
+            D52_CAPTURE_VERSION="$version" D52_CAPTURE_SHA="$sha" node tools/capture-d52-oneway-arrows.mjs
+            kill "$server_pid"
+            wait "$server_pid"
+            trap - EXIT
+          }
+          capture d52-baseline before "$D52_BASELINE"
+          capture . after "$(git rev-parse HEAD)"
+      - name: Check the deployed marker, selection and direct permalink
+        if: inputs.production
+        shell: bash
+        run: |
+          D52_CAPTURE_URL="$WEBGIS_URL" D52_CAPTURE_VERSION=production D52_CAPTURE_SHA="$(git rev-parse HEAD)" node tools/capture-d52-oneway-arrows.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: d52-oneway-visual-review
+          name: ${{ inputs.production && 'd521-production-visual-review' || 'd52-oneway-visual-review' }}
           path: artifacts/d52-oneway/
-          if-no-files-found: warn
+          if-no-files-found: error

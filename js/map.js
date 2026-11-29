@@ -27025,15 +27025,17 @@ function drawStops(routeId) {
           const color = /^#[a-f0-9]{6}$/i.test(routeColor)
             ? routeColor : "#267d48";
           const bearing = oneWay.bearing;
-          // Keep the original 36px hit marker and geographic coordinate.
-          // Only the child SVG rotates; Leaflet's marker transform stays intact.
+          // The circle is centered at (15, 15); its arc joins the small tip
+          // into one white-outlined silhouette. Leaflet anchors that center.
           const arrowMarker = L.marker(layer.getLatLng(), {
             pane: "stopHitPane",
             icon: L.divIcon({
               className: "stop-oneway-indicator",
-              html: `<span class="stop-oneway-indicator-inner" data-oneway-bearing="${bearing}" style="--stop-oneway-angle:${bearing}deg;--stop-oneway-color:${color}" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 15V5M5.5 9.5 10 5l4.5 4.5"/></svg></span>`,
-              iconSize: [20, 20],
-              iconAnchor: [10, 10]
+              html: `<svg class="stop-oneway-indicator-inner" viewBox="0 0 30 30" data-oneway-bearing="${bearing}" style="--stop-oneway-angle:${bearing}deg;--stop-oneway-color:${color}" aria-hidden="true" focusable="false">
+                <path d="M11 7.5 15 2.5 19 7.5 A8.5 8.5 0 1 1 11 7.5Z"/>
+              </svg>`,
+              iconSize: [30, 30],
+              iconAnchor: [15, 15]
             }),
             interactive: false,
             keyboard: false
