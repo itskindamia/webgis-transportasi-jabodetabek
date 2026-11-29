@@ -20978,7 +20978,7 @@ routeInfoEl
         }
       }
 
-      /* drawStops mengganti marker; pulihkan seleksi yang masih terlihat. */
+      /* drawStops meremount atau menggunakan ulang marker; pulihkan seleksi. */
       const selectedStopKey =
         currentSelectedStopKey;
       const selectedPopupWasOpen = Boolean(
@@ -26627,6 +26627,27 @@ function getStopPopupOptions() {
 // orientation comes from data + geometry, never from screen-left/right.
 let stopOneWayArrowMarkers = [];
 
+/*
+  D5.3 trial: keep a bounded set of complete stop-layer contexts. A cached
+  context owns its visual markers, transparent click targets, tooltips,
+  event handlers and one-way arrows. Detached layers are never interactive.
+  Source GeoJSON and stop coordinates remain unchanged.
+*/
+const stopLayerCache = new Map();
+const STOP_LAYER_CACHE_LIMIT = 6;
+let activeStopLayerCacheKey = "";
+
+function getStopLayerCacheKey(routeId) {
+  return JSON.stringify([
+    String(routeId ?? ""),
+    getActiveRouteDirection(routeId),
+    getRouteGeometryView(routeId),
+    getRouteConditionMode(routeId),
+    Boolean(showProposedStops),
+    Boolean(showConceptualStops)
+  ]);
+}
+
 function getBrtOneWayStopArrowInfo(routeId, features) {
   if (!String(routeId).startsWith("BRT_") ||
       !window.webgisOneWayStopArrows?.calculate) return new Map();
@@ -26664,6 +26685,20 @@ function updateOneWayStopArrowVisibility() {
 }
 
 function removeStops() {
+  if (activeStopLayerCacheKey && stopLayer && stopHitLayer) {
+    // Save only detached, complete contexts; keep recently used routes.
+    stopLayerCache.delete(activeStopLayerCacheKey);
+    stopLayerCache.set(activeStopLayerCacheKey, {
+      visual: stopLayer,
+      hit: stopHitLayer,
+      markers: new Map(stopMarkerByKey),
+      arrows: [...stopOneWayArrowMarkers]
+    });
+    while (stopLayerCache.size > STOP_LAYER_CACHE_LIMIT) {
+      stopLayerCache.delete(stopLayerCache.keys().next().value);
+    }
+  }
+
   if (stopLayer) {
     map.removeLayer(stopLayer);
     stopLayer = null;
@@ -26676,6 +26711,7 @@ function removeStops() {
 
   stopMarkerByKey.clear();
   stopOneWayArrowMarkers = [];
+  activeStopLayerCacheKey = "";
 }
 
 
@@ -26933,7 +26969,24 @@ function getStopLabelPlacement(
 
 
 function drawStops(routeId) {
+  const cacheKey = getStopLayerCacheKey(routeId);
   removeStops();
+
+  const cached = stopLayerCache.get(cacheKey);
+  if (cached) {
+    stopLayerCache.delete(cacheKey);
+    stopLayer = cached.visual;
+    stopHitLayer = cached.hit;
+    cached.markers.forEach((marker, key) => stopMarkerByKey.set(key, marker));
+    stopOneWayArrowMarkers = cached.arrows;
+    activeStopLayerCacheKey = cacheKey;
+
+    // Restore the exact Leaflet objects and refresh zoom-dependent styling.
+    stopHitLayer.addTo(map);
+    stopLayer.addTo(map);
+    updateStopZoomVisualState();
+    return;
+  }
 
   const features =
     getMapOperationalStopsForRoute(
@@ -27335,6 +27388,7 @@ function drawStops(routeId) {
     Sinkronkan band zoom untuk marker terminus bernomor dan
     pastikan marker visual memakai skala zoom saat ini.
   */
+  activeStopLayerCacheKey = cacheKey;
   updateStopZoomVisualState();
 }
 
