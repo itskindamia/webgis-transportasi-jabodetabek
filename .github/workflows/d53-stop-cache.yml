@@ -1,0 +1,71 @@
+name: D5.3 Stop cache — main vs candidate
+on:
+  pull_request:
+    paths:
+      - 'js/map.js'
+      - 'tools/test-layout-stop-cache.mjs'
+      - '.github/workflows/d53-stop-cache.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stop-cache-and-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout current PR baseline (not the old D5.1 reference)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: d53-baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Configure Chromium
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v chromium)" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium
+          fi
+      - name: Verify marker contexts and arrow overlays in actual browser
+        run: node --test --test-reporter=tap --test-concurrency=1 tools/test-layout-stop-cache.mjs
+      - name: Compare warm-cache route switching against current main
+        shell: bash
+        run: |
+          mkdir -p artifacts/d53
+          D51_BENCH_SHA="$(git -C d53-baseline rev-parse HEAD)" LAYOUT_APP_ROOT="$PWD/d53-baseline" node tools/benchmark-d51-route-switch.mjs > artifacts/d53/main.json
+          D51_BENCH_SHA="$(git rev-parse HEAD)" node tools/benchmark-d51-route-switch.mjs > artifacts/d53/trial.json
+          node --input-type=module <<'NODE' | tee artifacts/d53/summary.txt
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const main=JSON.parse(readFileSync('artifacts/d53/main.json','utf8'));
+          const trial=JSON.parse(readFileSync('artifacts/d53/trial.json','utf8'));
+          const shape=records=>records.map(({route,routePaths,stopItems,stopMarkers,hitTargets,matchingRoute})=>[route,routePaths,stopItems,stopMarkers,hitTargets,matchingRoute]);
+          assert.deepEqual(shape(trial.samples),shape(main.samples),'exact same route geometry, stops and click-target counts');
+          assert.deepEqual(shape(trial.crossMode),shape(main.crossMode),'exact same cross-mode rendered features');
+          for(const mode of ['BRT','KRL','LRT','MRT','ALL','CROSS_MODE']) {
+            for(const key of ['handlerMs','drawStops','cameraMotionMs','interactiveReadyMs']) {
+              const a=main.summary[mode][key],b=trial.summary[mode][key];
+              console.log(`${mode} ${key}: main ${a.median}/${a.p95} → trial ${b.median}/${b.p95} ms (median/p95)`);
+            }
+          }
+          for(const key of ['handlerMs','drawStops','cameraMotionMs','interactiveReadyMs']) {
+            const a=main.summary.ALL[key],b=trial.summary.ALL[key];
+            assert.ok(a.count && b.count,'nonempty matching benchmark group: '+key);
+            assert.ok(b.median < a.median, `D5.3 should improve overall warm median ${key}: ${a.median} → ${b.median}`);
+          }
+          NODE
+      - name: Preserve benchmark reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d53-main-vs-trial
+          path: artifacts/d53/
+          if-no-files-found: warn
