@@ -140,3 +140,26 @@ test("D5.3: bounded LRU evicts old route groups without leaving interactive over
     "evicted route must be rebuilt rather than attaching an obsolete marker group");
   assert.deepEqual(errors, []);
 });
+
+
+test("D5.3: shared LRT stop route-switch leaves only one active Leaflet popup", async t => {
+  const { page, context, errors } = await openLayout(browser, 1440, 900);
+  t.after(() => context.close());
+  await page.locator('[data-mode="LRT"]').click();
+  await selectRoute(page, "LRT_JB_BK");
+  await page.locator("#tlTabStops").click();
+  await page.locator('#stopList [data-stop-key="LRTJB008_01"]').click();
+  await page.waitForFunction(() => currentSelectedStopKey === "LRTJB008_01");
+  const selector = '.leaflet-popup .stop-popup-ui[data-stop-key="LRTJB008_01"]';
+  await page.locator(selector).waitFor();
+  assert.equal(await page.locator(selector).count(), 1);
+  await page.locator('.leaflet-popup [data-route-switch="LRT_JB_CB"]').click();
+  await page.waitForFunction(() => currentSelectedRouteId === "LRT_JB_CB");
+  await page.locator(selector).waitFor();
+  assert.equal(await page.locator(selector).count(), 1,
+    "route switch must close the outgoing cached marker popup before opening its replacement");
+  const openPopups = await page.evaluate(() => Object.values(map._layers)
+    .filter(layer => layer instanceof L.Popup && layer.isOpen()).length);
+  assert.equal(openPopups, 1, "only the active line may own an open popup");
+  assert.deepEqual(errors, []);
+});

@@ -26685,6 +26685,12 @@ function updateOneWayStopArrowVisibility() {
 }
 
 function removeStops() {
+  // A cached marker must not keep its Leaflet Popup visible after detaching.
+  // Otherwise changing lines at the same stop can create duplicate popups.
+  for (const marker of stopMarkerByKey.values()) {
+    if (marker.isPopupOpen?.()) marker.closePopup();
+  }
+
   if (activeStopLayerCacheKey && stopLayer && stopHitLayer) {
     // Save only detached, complete contexts; keep recently used routes.
     stopLayerCache.delete(activeStopLayerCacheKey);
