@@ -29362,9 +29362,13 @@ function updateOperationalLegend(
    SHOW ROUTES
    ========================================================= */
 
+// D5.5: invalidate scheduled work for routes that are no longer selected.
+let routeSwitchGeneration = 0;
+
 function showAllRoutes(
   fit = false
 ) {
+  routeSwitchGeneration += 1;
   clearPendingStopFocus();
   dismissedStopLogicalKey = "";
 
@@ -29421,8 +29425,10 @@ function showAllRoutes(
 function showSingleRoute(
   routeId,
   resetOptionalStops = true,
-  fitToRoute = true
+  fitToRoute = true,
+  cameraFirst = false
 ) {
+  const switchGeneration = ++routeSwitchGeneration;
   dismissedStopLogicalKey = "";
 
   clearPoiMarker();
@@ -29506,6 +29512,36 @@ function showSingleRoute(
   drawSelectedRouteGeometry(
     routeId
   );
+
+  // Camera-first for explicit desktop route-picker actions only.
+  // Deep links, stop-focus and integrations retain synchronous behavior.
+  if (cameraFirst && fitToRoute) {
+    removeStops();
+    stopListEl.replaceChildren();
+    clearPendingStopFocus();
+    fitRouteToScreen();
+
+    // Route state and URL are current immediately; render the expensive
+    // list/markers only after Leaflet gets a chance to paint its camera.
+    updateRouteCompareUI();
+    updateRecenterButtonLabel();
+    syncUrlState();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (switchGeneration !== routeSwitchGeneration ||
+            String(currentSelectedRouteId) !== String(routeId)) return;
+        renderRouteInfo(feature);
+        renderStopList(routeId);
+        try {
+          drawStops(routeId);
+        } catch (error) {
+          console.error(`Gagal menggambar halte/stasiun untuk ${routeId}:`, error);
+        }
+        queueRoutePlanIntro(routeId);
+      });
+    });
+    return;
+  }
 
   renderRouteInfo(feature);
 
@@ -29632,7 +29668,10 @@ routeSelect.addEventListener(
     }
 
     showSingleRoute(
-      routeSelect.value
+      routeSelect.value,
+      true,
+      true,
+      !isMobileLayout()
     );
 
     if (isMobileLayout()) {
