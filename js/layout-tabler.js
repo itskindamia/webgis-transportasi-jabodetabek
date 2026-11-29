@@ -501,7 +501,10 @@
     const button = event.target.closest("button[data-route-id]");
     if (!button || button.dataset.routeId === routePicker.value) return;
     routePicker.value = button.dataset.routeId;
-    routePicker.dispatchEvent(new Event("change", { bubbles: true }));
+    routePicker.dispatchEvent(new CustomEvent("change", {
+      bubbles: true,
+      detail: { prepareCamera: prepareDesktopRouteCamera }
+    }));
   });
 
   function syncRouteList() {
@@ -585,7 +588,18 @@
     }
   }
 
-  function syncContent() {
+  function prepareDesktopRouteCamera() {
+    // Prepare the final map size once, before the selection's single fit.
+    cancelAnimationFrame(syncFrame);
+    syncContent({ fitSelectedRoute: false });
+    const size = map.getSize();
+    const element = map.getContainer();
+    if (size.x !== element.clientWidth || size.y !== element.clientHeight) {
+      map.invalidateSize({ animate: false, pan: true, debounceMoveend: true });
+    }
+  }
+
+  function syncContent({ fitSelectedRoute = true } = {}) {
     syncFrame = 0;
     syncModes();
     syncRouteList();
@@ -637,7 +651,7 @@
       if (route) {
         setTab(selected ? "selected" : "stops");
         setDetail(true);
-        if (!stop) requestAnimationFrame(() => {
+        if (!stop && fitSelectedRoute) requestAnimationFrame(() => {
           resizeMap();
           requestAnimationFrame(() => {
             if (currentSelectedRouteId === route && !currentSelectedStopKey) fitRouteToScreen({ animate: false });
@@ -659,7 +673,7 @@
   }
 
   function scheduleSync() {
-    if (!syncFrame) syncFrame = requestAnimationFrame(syncContent);
+    if (!syncFrame) syncFrame = requestAnimationFrame(() => syncContent());
   }
 
   // Padding reflects the map's actual container, rather than the viewport.

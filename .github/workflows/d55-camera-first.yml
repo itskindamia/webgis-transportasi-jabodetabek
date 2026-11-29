@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'js/map.js'
+      - 'js/layout-tabler.js'
+      - 'tools/benchmark-d51-route-switch.mjs'
+      - 'tools/compare-d55-route-switch.mjs'
+      - 'tools/capture-d55.mjs'
       - 'docs/layout-tabler/source-integrity.json'
       - 'tools/test-d55-camera-first.mjs'
       - '.github/workflows/d55-camera-first.yml'
@@ -12,9 +16,15 @@ permissions:
 jobs:
   d55-camera-first:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: d55-baseline
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -32,3 +42,56 @@ jobs:
           fi
       - name: Camera-first and rapid-switch browser regression
         run: node --test --test-concurrency=1 tools/test-d55-camera-first.mjs
+      - name: Measure cold, warm and cross-mode switches against compact main
+        shell: bash
+        run: |
+          mkdir -p artifacts/d55
+          D51_BENCH_SHA="$(git -C d55-baseline rev-parse HEAD)" LAYOUT_APP_ROOT="$PWD/d55-baseline" node tools/benchmark-d51-route-switch.mjs > artifacts/d55/main.json
+          D51_BENCH_SHA="$(git rev-parse HEAD)" node tools/benchmark-d51-route-switch.mjs > artifacts/d55/candidate.json
+          node tools/compare-d55-route-switch.mjs artifacts/d55/main.json artifacts/d55/candidate.json | tee artifacts/d55/summary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d55-route-switch-benchmark
+          path: artifacts/d55/
+          if-no-files-found: error
+
+  screenshot-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        if: matrix.version == 'before'
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: d55-baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Capture real BRT switching, Penjaringan and cross-mode views
+        env:
+          CAPTURE_VERSION: ${{ matrix.version }}
+        run: |
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)"
+          root="$PWD"
+          if [[ "$CAPTURE_VERSION" == before ]]; then root="$PWD/d55-baseline"; fi
+          node "$root/tools/serve-layout.mjs" &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --show-error --output /dev/null http://127.0.0.1:5173/
+          node tools/capture-d55.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d55-visual-${{ matrix.version }}
+          path: artifacts/d55-visual/
+          if-no-files-found: error

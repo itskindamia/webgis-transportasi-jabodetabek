@@ -29233,7 +29233,8 @@ function getRouteFitTuning(bounds) {
 
 function fitRouteToScreen(
   {
-    animate = true
+    animate = true,
+    interruptible = false
   } = {}
 ) {
   if (
@@ -29252,6 +29253,14 @@ function fitRouteToScreen(
     getRouteFitTuning(
       routeLayer.getBounds()
     );
+
+  if (interruptible) {
+    // A mode overview may still be running Leaflet's CSS zoom. Finish it
+    // before starting a flight, which a later route or stop can interrupt.
+    if (map._animatingZoom) map._onZoomTransitionEnd();
+    map.flyToBounds(tuning.bounds, { ...padding, maxZoom: tuning.maxZoom, duration: 0.42 });
+    return;
+  }
 
   map.fitBounds(
     tuning.bounds,
@@ -29426,7 +29435,7 @@ function showSingleRoute(
   routeId,
   resetOptionalStops = true,
   fitToRoute = true,
-  cameraFirst = false
+  prepareDesktopCamera = null
 ) {
   const switchGeneration = ++routeSwitchGeneration;
   dismissedStopLogicalKey = "";
@@ -29513,52 +29522,45 @@ function showSingleRoute(
     routeId
   );
 
+  function renderDetails() {
+    renderRouteInfo(feature);
+    renderStopList(routeId);
+    try {
+      drawStops(routeId);
+    } catch (error) {
+      console.error(`Gagal menggambar halte/stasiun untuk ${routeId}:`, error);
+    }
+  }
+
   // Camera-first for explicit desktop route-picker actions only.
   // Deep links, stop-focus and integrations retain synchronous behavior.
-  if (cameraFirst && fitToRoute) {
+  if (prepareDesktopCamera && fitToRoute) {
     removeStops();
+    routeInfoEl.replaceChildren();
     stopListEl.replaceChildren();
     clearPendingStopFocus();
-    fitRouteToScreen();
+    prepareDesktopCamera();
+    fitRouteToScreen({ interruptible: true });
 
-    // Route state and URL are current immediately; render the expensive
-    // list/markers only after Leaflet gets a chance to paint its camera.
+    // Keep the new route and permalink current while yielding one paint.
     updateRouteCompareUI();
     updateRecenterButtonLabel();
     syncUrlState();
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (switchGeneration !== routeSwitchGeneration ||
-            String(currentSelectedRouteId) !== String(routeId)) return;
-        renderRouteInfo(feature);
-        renderStopList(routeId);
-        try {
-          drawStops(routeId);
-        } catch (error) {
-          console.error(`Gagal menggambar halte/stasiun untuk ${routeId}:`, error);
-        }
+      setTimeout(() => {
+        if (switchGeneration !== routeSwitchGeneration) return;
+        renderDetails();
         queueRoutePlanIntro(routeId);
-      });
+      }, 0);
     });
     return;
   }
-
-  renderRouteInfo(feature);
 
   /*
     Daftar halte dirender lebih dulu agar tetap muncul
     walaupun ada masalah pada marker/popup integrasi.
   */
-  renderStopList(routeId);
-
-  try {
-    drawStops(routeId);
-  } catch (error) {
-    console.error(
-      `Gagal menggambar halte/stasiun untuk ${routeId}:`,
-      error
-    );
-  }
+  renderDetails();
 
   /*
     Setelah daftar + marker halte selesai dibuat,
@@ -29649,7 +29651,7 @@ statusSelect.addEventListener(
 
 routeSelect.addEventListener(
   "change",
-  () => {
+  event => {
     if (
       routeSelect.value ===
       "ALL"
@@ -29671,7 +29673,7 @@ routeSelect.addEventListener(
       routeSelect.value,
       true,
       true,
-      !isMobileLayout()
+      typeof event.detail?.prepareCamera === "function" ? event.detail.prepareCamera : null
     );
 
     if (isMobileLayout()) {
