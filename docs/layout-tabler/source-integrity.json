@@ -5,11 +5,12 @@
     "data/brt_stop.geojson": "814a0589857e0629f06b848fab0af23804166b55396923376f8408d8907f5321",
     "data/rail_route.geojson": "5432ca4f826c2bc96ecc6a4e8f63be61700bf2a0459bfbac761a85dc33505d34",
     "data/rail_stop.geojson": "fe720e7d2f83b15d0d315ce781950c68d60f47bdb9f20b01f4c7113f4822dbf0",
-    "js/map.js": "9ff51423e0c23cf5ec0c1a03689efbbe77b22c1a064cc3e11d8a773852c65c31",
+    "js/map.js": "9e5a24e880e3bf3738ebb658b9bbca5e8569d8ca3f646c9ec8e50dbf4e8a789a",
     "js/layout-concept.js": "7fd01a65b00f72fe56d59e589a65d0ae4ed4f6563eada0cab3b5cbc154293f5c",
     "css/style.css": "4f500ae2ab3c13f1da3aa8e3df1b627cef8e4adaf1975c4fe3968d619f7e91ff",
     "css/layout-concept.css": "9abadb8a1f7317006cae2441d406f2e8ddc5b85721d1d63c0531d789cb04c119",
-    "js/integration-overlay.js": "c7053efb5a44841b0534a4f30b67687bab3e49f75962c0a80c6bc7229d676511"
+    "js/integration-overlay.js": "c7053efb5a44841b0534a4f30b67687bab3e49f75962c0a80c6bc7229d676511",
+    "js/stop-direction-arrows.js": "3e3c60fd47bd887b49fe77bdcee5a3278767e1e9e10c484aba37891ec994c05b"
   },
   "domIds": [
     "basemapButton",
@@ -102,26 +103,32 @@
   ],
   "approvedChanges": {
     "js/map.js": {
-      "scope": "D5.24 runtime layer reuse, lazy stop popups and in-flight station navigation (PR #49)",
-      "baselineCommit": "9e3b2f03462f9664be0300bebc075fa5ea70ffbb",
-      "baselineSha256": "e1bad75a418efc6217e2eb1927721eb2901cd7727ae394a48ac736699f7107ff",
-      "reason": "Pin the approved engine revision and independently protect the baseline geometry selection, identifiers, status classification and integration resolvers. All four GeoJSON and other legacy digests remain pinned.",
+      "scope": "D5.2.1 one-way BRT marker silhouette",
+      "baselineCommit": "8352c81de442853ab66dcd0c0c0ae650802b6b3a",
+      "baselineSha256": "9ff51423e0c23cf5ec0c1a03689efbbe77b22c1a064cc3e11d8a773852c65c31",
+      "reason": "Change the marker SVG and anchor its centered viewBox. The D5.2 bearing calculation, eligibility, visibility and separate stop hit target are preserved.",
       "previous": {
-        "scope": "D3.5 Transjakarta badge presentation",
-        "baselineSha256": "c2aee42c62474fe26aa5cd1d08b48cf9b7e4535d17f44159cd95c073192a4321",
-        "reason": "Wrap the existing BRT corridor code in a shared presentation label for proportional sizing and readable contrast. Geometry, data, status, and selection or integration logic are unchanged.",
+        "scope": "D5.24 runtime layer reuse, lazy stop popups and in-flight station navigation (PR #49)",
+        "baselineCommit": "9e3b2f03462f9664be0300bebc075fa5ea70ffbb",
+        "baselineSha256": "e1bad75a418efc6217e2eb1927721eb2901cd7727ae394a48ac736699f7107ff",
+        "reason": "Pin the approved engine revision and independently protect the baseline geometry selection, identifiers, status classification and integration resolvers. All four GeoJSON and other legacy digests remain pinned.",
         "previous": {
-          "scope": "Release D1–D4 at main c407d078 (baseline before D3.5)",
-          "baselineSha256": "99d6fcb012683287a77be33439670b1d12fb63522760e576f01a6faaafbd1467",
-          "reason": "Pin the exact main SHA-256 before D3.5 after the D3.2 and D4 release. The other protected source hashes remain pinned.",
+          "scope": "D3.5 Transjakarta badge presentation",
+          "baselineSha256": "c2aee42c62474fe26aa5cd1d08b48cf9b7e4535d17f44159cd95c073192a4321",
+          "reason": "Wrap the existing BRT corridor code in a shared presentation label for proportional sizing and readable contrast. Geometry, data, status, and selection or integration logic are unchanged.",
           "previous": {
-            "scope": "Issue #35",
-            "baselineSha256": "b834672903007050f3f6d81b46fd1c9760e91bfc051820e09d9be72126c02eb9",
-            "reason": "Gate bound stop popups before opening in Panel mode and share existing station action handlers with the Detail card.",
+            "scope": "Release D1\u2013D4 at main c407d078 (baseline before D3.5)",
+            "baselineSha256": "99d6fcb012683287a77be33439670b1d12fb63522760e576f01a6faaafbd1467",
+            "reason": "Pin the exact main SHA-256 before D3.5 after the D3.2 and D4 release. The other protected source hashes remain pinned.",
             "previous": {
-              "scope": "A01 only; PR #1",
-              "baselineSha256": "b15b1a2445fc5b9f601e7d72ee28b07839933d6a406d3ac0eb3addf2e158ddac",
-              "reason": "Existing A01 restoreOnly fix plus restoration of the existing Tabler capture/restore state after redraw. All other protected hashes are unchanged."
+              "scope": "Issue #35",
+              "baselineSha256": "b834672903007050f3f6d81b46fd1c9760e91bfc051820e09d9be72126c02eb9",
+              "reason": "Gate bound stop popups before opening in Panel mode and share existing station action handlers with the Detail card.",
+              "previous": {
+                "scope": "A01 only; PR #1",
+                "baselineSha256": "b15b1a2445fc5b9f601e7d72ee28b07839933d6a406d3ac0eb3addf2e158ddac",
+                "reason": "Existing A01 restoreOnly fix plus restoration of the existing Tabler capture/restore state after redraw. All other protected hashes are unchanged."
+              }
             }
           }
         }
@@ -176,6 +183,12 @@
       "from": "  function parseIntegrationMultiMap(",
       "until": "  function removeIntegrationOnlyConceptNotes(",
       "sha256": "18a6aa2fabbbc46f6aefcd373aa083ea97a0373a136d22a339ff4a86b2ba66c3"
+    },
+    {
+      "scope": "D5.2 one-way stop eligibility, bearing inputs and minimum zoom",
+      "from": "function getBrtOneWayStopArrowInfo(",
+      "until": "function removeStops(",
+      "sha256": "2b2040be9fad463a811cadd69682aa9dea1cfbda74291d7adba2b18328b79306"
     }
   ]
 }
