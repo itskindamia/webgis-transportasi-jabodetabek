@@ -115,3 +115,28 @@ test("D5.3: directional views get independent stop contexts and reuse the origin
     "full alignment should also restore the previously rendered stop context");
   assert.deepEqual(errors, []);
 });
+
+
+test("D5.3: bounded LRU evicts old route groups without leaving interactive overlays", async t => {
+  const { page, errors } = await openBrt(t);
+  await page.evaluate(() => { window.__d53OriginalStopLayer = stopLayer; });
+  for (const route of ["BRT_06", "BRT_09", "BRT_12", "BRT_04", "BRT_05", "BRT_07", "BRT_02"]) {
+    await selectRoute(page, route);
+  }
+  const cache = await page.evaluate(() => ({
+    size: stopLayerCache.size,
+    limit: STOP_LAYER_CACHE_LIMIT,
+    hasOldRoute: [...stopLayerCache.values()].some(entry =>
+      entry.visual === window.__d53OriginalStopLayer),
+    currentLayers: stopLayer.getLayers().length,
+    activeMarkers: stopMarkerByKey.size
+  }));
+  assert.equal(cache.limit, 6);
+  assert.ok(cache.size <= cache.limit, "LRU cache must be bounded even after many route switches");
+  assert.equal(cache.hasOldRoute, false, "first route must be evicted from LRU");
+  assert.equal(cache.currentLayers, cache.activeMarkers);
+  await selectRoute(page, "BRT_01");
+  assert.equal(await page.evaluate(() => stopLayer === window.__d53OriginalStopLayer), false,
+    "evicted route must be rebuilt rather than attaching an obsolete marker group");
+  assert.deepEqual(errors, []);
+});
