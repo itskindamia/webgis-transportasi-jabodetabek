@@ -20978,7 +20978,7 @@ routeInfoEl
         }
       }
 
-      /* drawStops mengganti marker; pulihkan seleksi yang masih terlihat. */
+      /* drawStops meremount atau menggunakan ulang marker; pulihkan seleksi. */
       const selectedStopKey =
         currentSelectedStopKey;
       const selectedPopupWasOpen = Boolean(
@@ -26627,6 +26627,27 @@ function getStopPopupOptions() {
 // orientation comes from data + geometry, never from screen-left/right.
 let stopOneWayArrowMarkers = [];
 
+/*
+  D5.3 trial: keep a bounded set of complete stop-layer contexts. A cached
+  context owns its visual markers, transparent click targets, tooltips,
+  event handlers and one-way arrows. Detached layers are never interactive.
+  Source GeoJSON and stop coordinates remain unchanged.
+*/
+const stopLayerCache = new Map();
+const STOP_LAYER_CACHE_LIMIT = 6;
+let activeStopLayerCacheKey = "";
+
+function getStopLayerCacheKey(routeId) {
+  return JSON.stringify([
+    String(routeId ?? ""),
+    getActiveRouteDirection(routeId),
+    getRouteGeometryView(routeId),
+    getRouteConditionMode(routeId),
+    Boolean(showProposedStops),
+    Boolean(showConceptualStops)
+  ]);
+}
+
 function getBrtOneWayStopArrowInfo(routeId, features) {
   if (!String(routeId).startsWith("BRT_") ||
       !window.webgisOneWayStopArrows?.calculate) return new Map();
@@ -26664,6 +26685,45 @@ function updateOneWayStopArrowVisibility() {
 }
 
 function removeStops() {
+  // Leaflet fades removed Popup elements. When the same LRT stop is
+  // reopened on another line, the fading DOM can coexist with its new
+  // popup even though the old Popup has already closed.
+  for (const marker of stopMarkerByKey.values()) {
+    const popup = marker.getPopup?.();
+    if (marker.isPopupOpen?.()) marker.closePopup();
+    popup?.getElement()?.remove();
+  }
+
+  // Cached contexts may leave a popup outside the current marker index.
+  // Close those via Leaflet first, then remove their fading DOM.
+  for (const layer of Object.values(map._layers)) {
+    if (!(layer instanceof L.Popup) ||
+        !layer.getElement()?.querySelector(".stop-popup-ui")) continue;
+    map.closePopup(layer);
+    layer.getElement()?.remove();
+  }
+
+  // A closed Popup can be absent from map._layers but still be fading
+  // in the popup pane. Remove only stale stop popups, not route/POI UI.
+  map.getPane("popupPane")?.querySelectorAll(".leaflet-popup")
+    .forEach(element => {
+      if (element.querySelector(".stop-popup-ui")) element.remove();
+    });
+
+  if (activeStopLayerCacheKey && stopLayer && stopHitLayer) {
+    // Save only detached, complete contexts; keep recently used routes.
+    stopLayerCache.delete(activeStopLayerCacheKey);
+    stopLayerCache.set(activeStopLayerCacheKey, {
+      visual: stopLayer,
+      hit: stopHitLayer,
+      markers: new Map(stopMarkerByKey),
+      arrows: [...stopOneWayArrowMarkers]
+    });
+    while (stopLayerCache.size > STOP_LAYER_CACHE_LIMIT) {
+      stopLayerCache.delete(stopLayerCache.keys().next().value);
+    }
+  }
+
   if (stopLayer) {
     map.removeLayer(stopLayer);
     stopLayer = null;
@@ -26676,6 +26736,7 @@ function removeStops() {
 
   stopMarkerByKey.clear();
   stopOneWayArrowMarkers = [];
+  activeStopLayerCacheKey = "";
 }
 
 
@@ -26933,7 +26994,24 @@ function getStopLabelPlacement(
 
 
 function drawStops(routeId) {
+  const cacheKey = getStopLayerCacheKey(routeId);
   removeStops();
+
+  const cached = stopLayerCache.get(cacheKey);
+  if (cached) {
+    stopLayerCache.delete(cacheKey);
+    stopLayer = cached.visual;
+    stopHitLayer = cached.hit;
+    cached.markers.forEach((marker, key) => stopMarkerByKey.set(key, marker));
+    stopOneWayArrowMarkers = cached.arrows;
+    activeStopLayerCacheKey = cacheKey;
+
+    // Restore the exact Leaflet objects and refresh zoom-dependent styling.
+    stopHitLayer.addTo(map);
+    stopLayer.addTo(map);
+    updateStopZoomVisualState();
+    return;
+  }
 
   const features =
     getMapOperationalStopsForRoute(
@@ -27032,7 +27110,7 @@ function drawStops(routeId) {
             icon: L.divIcon({
               className: "stop-oneway-indicator",
               html: `<svg class="stop-oneway-indicator-inner" viewBox="0 0 30 30" data-oneway-bearing="${bearing}" style="--stop-oneway-angle:${bearing}deg;--stop-oneway-color:${color}" aria-hidden="true" focusable="false">
-                <path d="M11 7.5 15 2.5 19 7.5 A8.5 8.5 0 1 1 11 7.5Z"/>
+                <path d="M9.5 8.5 15 1.2 20.5 8.5 A8.5 8.5 0 1 1 9.5 8.5Z"/>
               </svg>`,
               iconSize: [30, 30],
               iconAnchor: [15, 15]
@@ -27337,6 +27415,7 @@ function drawStops(routeId) {
     Sinkronkan band zoom untuk marker terminus bernomor dan
     pastikan marker visual memakai skala zoom saat ini.
   */
+  activeStopLayerCacheKey = cacheKey;
   updateStopZoomVisualState();
 }
 

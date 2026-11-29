@@ -259,3 +259,40 @@ test("D5.2: synthetic bend rotates according to nearest local route segment", as
   assert.ok(Math.abs(angles.west - 270) < 5, "reverse stop order reverses arrow");
   assert.deepEqual(errors, []);
 });
+
+
+test("D5.2.2 the one-way triangle is prominent without enlarging its circle or click target", async t => {
+  const { page, errors } = await openBrt12(t);
+  const result = await page.evaluate(() => {
+    const stop = stopMarkerByKey.get("BRT176_REG");
+    const coordinate = stop.getLatLng();
+    const marker = stopOneWayArrowMarkers.find(item => item.getLatLng().equals(coordinate));
+    const svg = marker.getElement().querySelector(".stop-oneway-indicator-inner");
+    const path = svg.querySelector("path");
+    const numbers = [...path.getAttribute("d").matchAll(/[\d.]+/g)].map(match => Number(match[0]));
+    const box = path.getBBox();
+    const clickTarget = stopHitLayer.getLayers().find(item =>
+      item.options.pane === "stopClickPane" && item.getLatLng().equals(coordinate));
+    return {
+      baseWidth: numbers[4] - numbers[0],
+      tipHeight: numbers[1] - numbers[3],
+      tipExtension: 15 - box.width / 2 - box.y,
+      circleDiameter: box.width,
+      svgBox: [svg.viewBox.baseVal.width, svg.viewBox.baseVal.height],
+      markerSize: marker.options.icon.options.iconSize,
+      markerAnchor: marker.options.icon.options.iconAnchor,
+      clickSize: clickTarget.options.icon.options.iconSize,
+      bearing: Number(svg.dataset.onewayBearing)
+    };
+  });
+  assert.ok(result.baseWidth >= 10.5, "triangle base is wider than D5.2.1");
+  assert.ok(result.tipHeight >= 7, "triangle tip projects distinctly from the circle");
+  assert.ok(result.tipExtension >= 5, "tip remains discernible at default zoom");
+  assert.ok(Math.abs(result.circleDiameter - 17) < 0.2, "circle stays 17px in the SVG");
+  assert.deepEqual(result.svgBox, [30, 30]);
+  assert.deepEqual(result.markerSize, [30, 30]);
+  assert.deepEqual(result.markerAnchor, [15, 15]);
+  assert.deepEqual(result.clickSize, [36, 36]);
+  assert.ok(Math.abs(result.bearing - 353.5) < 0.2, "Penjaringan keeps its route-derived bearing");
+  assert.deepEqual(errors, []);
+});
