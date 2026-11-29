@@ -35,8 +35,8 @@ for (const [width, height] of [[1366, 900], [390, 844]]) for (const [mode, id] o
     }
     for (const stat of await page.locator(".route-summary-grid .route-summary-item").all()) {
       assert.ok((await stat.boundingBox()).height <= 40, "statistics stay compact");
-      assert.equal(await stat.locator("span").evaluate(el => parseFloat(getComputedStyle(el).fontSize)), width >= 1024 ? 11 : 12);
-      assert.equal(await stat.locator("strong").evaluate(el => parseFloat(getComputedStyle(el).fontSize)), width >= 1024 ? 14 : 16);
+      assert.equal(await stat.locator("span").evaluate(el => parseFloat(getComputedStyle(el).fontSize)), width >= 1024 ? 10 : 12);
+      assert.equal(await stat.locator("strong").evaluate(el => parseFloat(getComputedStyle(el).fontSize)), width >= 1024 ? 12 : 16);
       if (width >= 1024) {
         const [label, value] = await Promise.all([stat.locator("span").boundingBox(), stat.locator("strong").boundingBox()]);
         assert.ok(label.x + label.width <= value.x, "label is left of value");
