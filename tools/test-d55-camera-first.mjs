@@ -86,6 +86,7 @@ test("D5.5: direct programmatic and mobile navigation retain immediate stop rend
   assert.deepEqual(desktop.errors,[]);
   const mobile=await openLayout(browser,390,844);
   t.after(()=>mobile.context.close());
+  await mobile.page.click("#mobileBottomRouteButton");
   await mobile.page.locator('[data-mode="BRT"]').click();
   await selectRoute(mobile.page,"BRT_12");
   const b=await mobile.page.evaluate(()=>({route:currentSelectedRouteId,markers:stopMarkerByKey.size}));
