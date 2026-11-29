@@ -16,7 +16,7 @@ for (const result of [before, after]) {
 }
 
 const phases = ["visualFrameMs", "cameraMotionMs", "handlerMs", "stopRenderingMs", "renderRouteInfo",
-  "renderStopList", "drawStops", "interactiveReadyMs", "longTaskCount", "longTaskMs"];
+  "renderStopList", "drawStops", "interactiveReadyMs", "summaryReadyMs", "longTaskCount", "longTaskMs"];
 const groups = ["ALL", "COLD", "CROSS_MODE", "BRT", "MRT", "LRT", "KRL"];
 for (const group of groups) {
   console.log(`${group} (n=${after.summary[group].handlerMs.count})`);

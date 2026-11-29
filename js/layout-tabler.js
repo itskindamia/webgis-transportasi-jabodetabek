@@ -595,7 +595,7 @@
     const size = map.getSize();
     const element = map.getContainer();
     if (size.x !== element.clientWidth || size.y !== element.clientHeight) {
-      map.invalidateSize({ animate: false, pan: true, debounceMoveend: true });
+      map.invalidateSize({ animate: false, pan: false, debounceMoveend: true });
     }
   }
 

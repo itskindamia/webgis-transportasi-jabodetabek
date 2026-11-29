@@ -29504,8 +29504,7 @@ function showSingleRoute(
     routeId
   );
 
-  function renderDetails(reuseMarkup = false) {
-    renderRouteInfo(feature);
+  function renderStops(reuseMarkup = false) {
     renderStopList(routeId, reuseMarkup);
     try {
       drawStops(routeId);
@@ -29528,12 +29527,20 @@ function showSingleRoute(
     updateRouteCompareUI();
     updateRecenterButtonLabel();
     syncUrlState();
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        if (switchGeneration !== routeSwitchGeneration) return;
-        renderDetails(true);
+    function afterRoutePaint(render) {
+      requestAnimationFrame(() => setTimeout(() => {
+        if (switchGeneration === routeSwitchGeneration) render();
+      }, 0));
+    }
+
+    afterRoutePaint(() => {
+      renderStops(true);
+      // The stop list is the active tab. Prepare the summary after its
+      // list and markers have had a chance to paint and receive input.
+      afterRoutePaint(() => {
+        renderRouteInfo(feature);
         queueRoutePlanIntro(routeId);
-      }, 0);
+      });
     });
     return;
   }
@@ -29542,7 +29549,8 @@ function showSingleRoute(
     Daftar halte dirender lebih dulu agar tetap muncul
     walaupun ada masalah pada marker/popup integrasi.
   */
-  renderDetails();
+  renderRouteInfo(feature);
+  renderStops();
 
   /*
     Setelah daftar + marker halte selesai dibuat,

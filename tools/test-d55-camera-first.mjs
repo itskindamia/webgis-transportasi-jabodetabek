@@ -43,7 +43,7 @@ test("D5.5: a desktop picker fits the final map once before stop DOM and markers
     hitTargets: stopHitLayer.getLayers().filter(layer => layer.getElement()?.classList.contains("stop-hit-target")).length,
     markers: stopMarkerByKey.size
   }));
-  assert.deepEqual(state.order, [["camera", true, 908, 908], ["info"], ["list"], ["stops"]]);
+  assert.deepEqual(state.order, [["camera", true, 908, 908], ["list"], ["stops"], ["info"]]);
   assert.ok(state.marker && state.hitTargets >= state.markers);
   assert.equal(new URL(page.url()).searchParams.get("route"), "BRT_12");
   assert.deepEqual(errors, []);

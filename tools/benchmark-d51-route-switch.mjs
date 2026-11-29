@@ -89,13 +89,15 @@ async function installProbes(page) {
         if (name === "fitRouteToScreen" && sample?.clickToHandlerMs !== undefined) {
           sample.cameraRequestMs ??= start - sample.inputAt;
         }
-        if (sample?.clickToHandlerMs === undefined || sample.interactiveReadyMs !== undefined) {
+        if (sample?.clickToHandlerMs === undefined || (sample.interactiveReadyMs !== undefined && name !== "renderRouteInfo")) {
           return original.apply(this, args);
         }
         try {
           return original.apply(this, args);
         } finally {
-          sample.phases[name] = (sample.phases[name] ?? 0) + performance.now() - start;
+          const end = performance.now();
+          sample.phases[name] = (sample.phases[name] ?? 0) + end - start;
+          if (name === "renderRouteInfo") sample.summaryReadyMs = end - sample.inputAt;
         }
       };
     }
@@ -121,7 +123,7 @@ async function measureRoute(page, mode, route) {
     if (d51Benchmark.longTasks) d51Benchmark.longTasks.length = 0;
   }, route);
   await selectRoute(page, route);
-  await page.waitForFunction(() => d51Benchmark.sample?.interactiveReadyMs > 0);
+  await page.waitForFunction(() => d51Benchmark.sample?.interactiveReadyMs > 0 && d51Benchmark.sample?.summaryReadyMs > 0);
   await waitForCamera(page);
   const sample = await page.evaluate(() => {
     const { inputAt, cameraBefore, ...sample } = d51Benchmark.sample;
@@ -210,7 +212,7 @@ function summarize(values) {
 
 function summarizeRoutes(records) {
   const metrics = ["clickToHandlerMs", "handlerMs", "cameraRequestMs", "cameraMotionMs", "visualFrameMs",
-    "interactiveReadyMs", "stopRenderingMs", "longTaskCount", "longTaskMs"];
+    "interactiveReadyMs", "summaryReadyMs", "stopRenderingMs", "longTaskCount", "longTaskMs"];
   return Object.fromEntries([
     ...metrics.map(metric => [metric, summarize(records.map(sample => sample[metric]))]),
     ...phases.map(phase => [phase, summarize(records.map(sample => sample.phases[phase]))])
