@@ -42,7 +42,7 @@ for (const [width, height] of [
     });
     assert.ok(state.scrollWidth <= state.viewportWidth + 1, "no horizontal page overflow");
     if (width >= 1024) {
-      assert.ok(state.headerHeight >= 56 && state.headerHeight <= 60, "compact desktop header");
+      assert.ok(state.headerHeight === 46, "80%-reference desktop header remains 46px");
       assert.ok(Number.parseFloat(state.headingMinHeight) <= 64, "desktop panel heading density");
     } else if (width >= 768) {
       assert.ok(state.headerHeight <= 60, "compact tablet header");
