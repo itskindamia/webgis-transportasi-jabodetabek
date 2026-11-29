@@ -26149,6 +26149,7 @@ function refreshStopLabelPlacements() {
     return;
   }
 
+  const labelContext = getStopLabelContext(currentSelectedRouteId);
   stopMarkerByKey.forEach(
     (marker, stopKey) => {
       const feature =
@@ -26169,7 +26170,7 @@ function refreshStopLabelPlacements() {
       const placement =
         getStopLabelPlacement(
           feature,
-          currentSelectedRouteId
+          labelContext
         );
 
       tooltip.options.direction =
@@ -26190,7 +26191,7 @@ function refreshStopLabelPlacements() {
   );
 }
 
-function updateStopZoomVisualState() {
+function updateStopZoomVisualState({ freshLayers = false } = {}) {
   updateOneWayStopArrowVisibility();
   const mapElement =
     map.getContainer();
@@ -26204,6 +26205,13 @@ function updateStopZoomVisualState() {
     !currentSelectedRouteId ||
     !stopMarkerByKey.size
   ) {
+    return;
+  }
+
+  // Fresh, unselected markers already use the current style and label
+  // placement. Cached layers and selections still need a full refresh.
+  if (freshLayers && !currentSelectedStopKey) {
+    updateStopLabelVisibility();
     return;
   }
 
@@ -26636,6 +26644,7 @@ let stopOneWayArrowMarkers = [];
 const stopLayerCache = new Map();
 const STOP_LAYER_CACHE_LIMIT = 6;
 let activeStopLayerCacheKey = "";
+let activeStopListMarkup = null;
 
 function getStopLayerCacheKey(routeId) {
   return JSON.stringify([
@@ -26717,7 +26726,8 @@ function removeStops() {
       visual: stopLayer,
       hit: stopHitLayer,
       markers: new Map(stopMarkerByKey),
-      arrows: [...stopOneWayArrowMarkers]
+      arrows: [...stopOneWayArrowMarkers],
+      list: activeStopListMarkup?.layerKey === activeStopLayerCacheKey ? activeStopListMarkup : null
     });
     while (stopLayerCache.size > STOP_LAYER_CACHE_LIMIT) {
       stopLayerCache.delete(stopLayerCache.keys().next().value);
@@ -26779,34 +26789,25 @@ function getPointLatLngFromFeature(
   );
 }
 
-function getStopLabelPlacement(
-  feature,
-  routeId
-) {
-  const stops =
-    getActiveOperationalStopsForRoute(
-      routeId
-    );
+function getStopLabelContext(routeId) {
+  const stops = getActiveOperationalStopsForRoute(routeId);
+  const indices = new Map();
+  stops.forEach((feature, index) => {
+    const key = getLogicalStopKey(feature);
+    if (!indices.has(key)) indices.set(key, index);
+  });
+  return { stops, indices };
+}
 
-  const currentKey =
-    getLogicalStopKey(
-      feature
-    );
-
-  const currentIndex =
-    stops.findIndex(
-      item =>
-        getLogicalStopKey(
-          item
-        ) === currentKey
-    );
+function getStopLabelPlacement(feature, { stops, indices }) {
+  const currentIndex = indices.get(getLogicalStopKey(feature));
 
   const fallback = {
     direction: "right",
     offset: [5, 0]
   };
 
-  if (currentIndex === -1) {
+  if (currentIndex === undefined) {
     return fallback;
   }
 
@@ -27027,6 +27028,7 @@ function drawStops(routeId) {
   }
 
   const oneWayArrows = getBrtOneWayStopArrowInfo(routeId, features);
+  const labelContext = getStopLabelContext(routeId);
 
   /*
     Layer khusus hit-area transparan.
@@ -27225,7 +27227,7 @@ function drawStops(routeId) {
         const labelPlacement =
           getStopLabelPlacement(
             feature,
-            routeId
+            labelContext
           );
 
         const stackedLabel =
@@ -27416,7 +27418,7 @@ function drawStops(routeId) {
     pastikan marker visual memakai skala zoom saat ini.
   */
   activeStopLayerCacheKey = cacheKey;
-  updateStopZoomVisualState();
+  updateStopZoomVisualState({ freshLayers: true });
 }
 
 /* =========================================================
@@ -27447,7 +27449,7 @@ function updateRouteDetailCardState() {
 }
 
 
-function renderStopList(routeId) {
+function buildStopListMarkup(routeId) {
   const regularStopContext =
     shouldUseRegularStopsForDisplay(
       routeId
@@ -27493,7 +27495,7 @@ function renderStopList(routeId) {
           : 0
       );
 
-    stopListEl.innerHTML = `
+    return `
       <div class="stop-list-empty">
         ${
           hiddenOptionalCount
@@ -27502,15 +27504,13 @@ function renderStopList(routeId) {
         }
       </div>
     `;
-    return;
   }
 
+  const currentDirectionalList = !regularStopContext && !shouldShowAllStopsForDisplayedRoute(routeId);
   const listHTML = entries
     .map((entry, entryIndex) => {
       const feature =
         entry.feature;
-
-      const p = feature.properties;
 
       const operationalState =
         entry.state;
@@ -27534,27 +27534,6 @@ function renderStopList(routeId) {
       const logicalKey =
         entry.logicalKey ||
         getLogicalStopKey(feature);
-
-      const physicalFeatures =
-        Array.isArray(
-          entry.physicalFeatures
-        )
-          ? entry.physicalFeatures
-          : [feature];
-
-      const physicalCount =
-        Number(
-          entry.physicalCount
-          ??
-          physicalFeatures.length
-          ??
-          1
-        );
-
-      const physicalSummary =
-        getPhysicalStopSummary(
-          physicalFeatures
-        );
 
       const directionInfo =
         getStopListDirectionArrowInfo(
@@ -27591,10 +27570,6 @@ function renderStopList(routeId) {
         Jadi nomor yang terlihat bukan hasil renumber berdasarkan index,
         melainkan nomor sequence eksplisit dari GeoJSON.
       */
-      const currentDirectionalList =
-        !regularStopContext &&
-        !shouldShowAllStopsForDisplayedRoute(routeId);
-
       /*
         Pada Saat ini + Sesuai arah, nomor badge mengikuti urutan
         halte aktif yang benar-benar tampil. Dengan begitu terminus
@@ -27773,6 +27748,7 @@ function renderStopList(routeId) {
           role === "Transit-Terminus" ||
           role === "Terminus Sementara");
 
+      const name = getStopDisplayName(feature);
       return `
         <div
           class="
@@ -27789,8 +27765,8 @@ function renderStopList(routeId) {
           role="button"
           aria-label="${escapeHTML(
             isNotServed
-              ? `Buka informasi ${getStopDisplayName(feature)}; sementara tidak dilayani`
-              : `Pilih ${getStopDisplayName(feature)}`
+              ? `Buka informasi ${name}; sementara tidak dilayani`
+              : `Pilih ${name}`
           )}"
         >
 
@@ -27818,7 +27794,7 @@ function renderStopList(routeId) {
             </span>
 
             <span class="stop-list-name">
-              ${escapeHTML(getStopDisplayName(feature))}
+              ${escapeHTML(name)}
             </span>
 
           </div>
@@ -27861,7 +27837,7 @@ function renderStopList(routeId) {
             "Klik nama halte / stasiun untuk zoom ke lokasi."
         };
 
-  stopListEl.innerHTML = `
+  return `
     <div class="stop-list-heading">
       ${escapeHTML(
         listTerms.singularUpper
@@ -27878,6 +27854,21 @@ function renderStopList(routeId) {
       ${listHTML}
     </div>
   `;
+}
+
+function renderStopList(routeId, reuseMarkup = false) {
+  if (reuseMarkup) {
+    // The existing stop-layer LRU owns this markup. The runtime key also
+    // covers filters and validity time. Selection and listeners stay live.
+    const layerKey = getStopLayerCacheKey(routeId);
+    const key = getRouteDirectionRuntimeCacheKey(routeId);
+    const cached = stopLayerCache.get(layerKey)?.list;
+    activeStopListMarkup = cached?.key === key ? cached : { layerKey, key, html: buildStopListMarkup(routeId) };
+    stopListEl.innerHTML = activeStopListMarkup.html;
+  } else {
+    activeStopListMarkup = null;
+    stopListEl.innerHTML = buildStopListMarkup(routeId);
+  }
 
   stopListEl
     .querySelectorAll(
@@ -29255,10 +29246,16 @@ function fitRouteToScreen(
     );
 
   if (interruptible) {
-    // A mode overview may still be running Leaflet's CSS zoom. Finish it
-    // before starting a flight, which a later route or stop can interrupt.
+    // Leaflet can cancel a running pan. Its CSS zoom instead ignores a
+    // new target while active, so finish any overview zoom and apply a
+    // changed zoom level directly. Same-zoom switches still pan smoothly.
     if (map._animatingZoom) map._onZoomTransitionEnd();
-    map.flyToBounds(tuning.bounds, { ...padding, maxZoom: tuning.maxZoom, duration: 0.42 });
+    map.fitBounds(tuning.bounds, {
+      ...padding,
+      maxZoom: tuning.maxZoom,
+      zoom: { animate: false },
+      pan: { animate: true, duration: 0.32 }
+    });
     return;
   }
 
@@ -29522,9 +29519,9 @@ function showSingleRoute(
     routeId
   );
 
-  function renderDetails() {
+  function renderDetails(reuseMarkup = false) {
     renderRouteInfo(feature);
-    renderStopList(routeId);
+    renderStopList(routeId, reuseMarkup);
     try {
       drawStops(routeId);
     } catch (error) {
@@ -29549,7 +29546,7 @@ function showSingleRoute(
     requestAnimationFrame(() => {
       setTimeout(() => {
         if (switchGeneration !== routeSwitchGeneration) return;
-        renderDetails();
+        renderDetails(true);
         queueRoutePlanIntro(routeId);
       }, 0);
     });

@@ -49,7 +49,7 @@ test("D5.5: a desktop picker fits the final map once before stop DOM and markers
   assert.deepEqual(errors, []);
 });
 
-test("D5.5: rapid A→B→C cancels old flights, jobs and stop popups", async t => {
+test("D5.5: rapid A→B→C cancels old camera work, jobs and stop popups", async t => {
   const { page, context, errors } = await openLayout(browser, 1440, 900);
   t.after(() => context.close());
   await page.locator('[data-mode="BRT"]').click();
@@ -60,25 +60,25 @@ test("D5.5: rapid A→B→C cancels old flights, jobs and stop popups", async t 
   await page.locator(".leaflet-popup .stop-popup-ui").waitFor();
   await waitForCamera(page);
 
-  const flightOrder = await page.evaluate(() => {
+  const fitOrder = await page.evaluate(() => {
     window.d55Lists = [];
     const list = renderStopList;
-    renderStopList = function (id) {
+    renderStopList = function (id, ...args) {
       d55Lists.push(id);
-      return list(id);
+      return list(id, ...args);
     };
-    const flight = map.flyToBounds;
-    const flights = [];
-    map.flyToBounds = function (bounds, options) {
-      flights.push(currentSelectedRouteId);
-      return flight.call(this, bounds, options);
+    const fit = map.fitBounds;
+    const fits = [];
+    map.fitBounds = function (bounds, options) {
+      fits.push(currentSelectedRouteId);
+      return fit.call(this, bounds, options);
     };
     for (const id of ["BRT_01", "BRT_06", "BRT_12"]) {
       document.querySelector(`#tlRouteList button[data-route-id="${id}"]`).click();
     }
-    return flights;
+    return fits;
   });
-  assert.deepEqual(flightOrder, ["BRT_01", "BRT_06", "BRT_12"]);
+  assert.deepEqual(fitOrder, ["BRT_01", "BRT_06", "BRT_12"]);
   await routeReady(page, "BRT_12");
   await waitForCamera(page);
   const state = await page.evaluate(() => {
@@ -99,7 +99,7 @@ test("D5.5: rapid A→B→C cancels old flights, jobs and stop popups", async t 
   assert.match(state.routeInfo, /Koridor 12/);
   assert.ok(state.containsPenjaringan && state.matchingGeometry);
   assert.equal(state.zoom, state.expectedZoom);
-  assert.ok(state.centerError <= 1, `only the final flight settles, center offset ${state.centerError}px`);
+  assert.ok(state.centerError <= 1, `only the final fit settles, center offset ${state.centerError}px`);
   assert.equal(state.staleStop, null);
   assert.equal(state.stopPopupCount, 0);
   assert.equal(new URL(page.url()).searchParams.get("route"), "BRT_12");
@@ -119,6 +119,36 @@ test("D5.5: changing mode before a deferred render keeps the overview clean", as
   assert.deepEqual(await page.evaluate(() => [currentSelectedRouteId, stopMarkerByKey.size, stopListEl.childElementCount]), [null, 0, 0]);
   await selectRoute(page, "MRT_NS");
   await routeReady(page, "MRT_NS");
+  assert.deepEqual(errors, []);
+});
+
+test("D5.5: a revisited stop list uses the matching snapshot with live selection", async t => {
+  const { page, context, errors } = await openLayout(browser, 1440, 900);
+  t.after(() => context.close());
+  await page.locator('[data-mode="BRT"]').click();
+  await selectRoute(page, "BRT_12");
+  await routeReady(page, "BRT_12");
+  await page.evaluate(() => { window.d55ListSnapshot = activeStopListMarkup; });
+  const stop = page.locator('#stopList [data-stop-key="BRT176_REG"]');
+  await stop.click();
+  await page.locator('.leaflet-popup .stop-popup-ui[data-stop-key="BRT176_REG"]').waitFor();
+  await selectRoute(page, "BRT_06");
+  await routeReady(page, "BRT_06");
+  assert.ok(await page.evaluate(() => stopLayerCache.get(getStopLayerCacheKey("BRT_12"))?.list === d55ListSnapshot));
+  await selectRoute(page, "BRT_12");
+  await routeReady(page, "BRT_12");
+  const list = await page.evaluate(() => ({
+    matches: activeStopListMarkup.html === buildStopListMarkup("BRT_12"),
+    unchangedContext: activeStopListMarkup.key === d55ListSnapshot.key,
+    reused: activeStopListMarkup === d55ListSnapshot,
+    selected: stopListEl.querySelectorAll('[aria-current="true"]').length
+  }));
+  assert.ok(list.matches);
+  assert.equal(list.reused, list.unchangedContext, "a change in the runtime validity key rebuilds the list");
+  assert.equal(list.selected, 0, "the cached list carries no old station highlight");
+  await stop.press("Enter");
+  await page.locator('.leaflet-popup .stop-popup-ui[data-stop-key="BRT176_REG"]').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("stop"), "BRT176");
   assert.deepEqual(errors, []);
 });
 

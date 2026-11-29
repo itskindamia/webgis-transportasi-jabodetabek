@@ -5,7 +5,7 @@
     "data/brt_stop.geojson": "814a0589857e0629f06b848fab0af23804166b55396923376f8408d8907f5321",
     "data/rail_route.geojson": "5432ca4f826c2bc96ecc6a4e8f63be61700bf2a0459bfbac761a85dc33505d34",
     "data/rail_stop.geojson": "fe720e7d2f83b15d0d315ce781950c68d60f47bdb9f20b01f4c7113f4822dbf0",
-    "js/map.js": "745b6c1088270282d1fc5203f603e140923e122ee3cfd757b6d0634f3088802a",
+    "js/map.js": "d1155d0a6890485ca5c1fcbf0cbf8da4dcbdd77c909f8f25fd7b09c440408eab",
     "js/layout-concept.js": "7fd01a65b00f72fe56d59e589a65d0ae4ed4f6563eada0cab3b5cbc154293f5c",
     "css/style.css": "4f500ae2ab3c13f1da3aa8e3df1b627cef8e4adaf1975c4fe3968d619f7e91ff",
     "css/layout-concept.css": "9abadb8a1f7317006cae2441d406f2e8ddc5b85721d1d63c0531d789cb04c119",
@@ -195,8 +195,8 @@
     "js/map.js": {
       "scope": "D5.5 camera-first route selection trial",
       "baselineSha256": "538b243d22fb73d1163b5c233502865340ce142a5572517bee8e5182fbd5ff4b",
-      "trialSha256": "745b6c1088270282d1fc5203f603e140923e122ee3cfd757b6d0634f3088802a",
-      "reason": "The desktop route picker prepares the layout, starts one interruptible Leaflet fit, and defers route detail and stop layers until a rendering opportunity. Programmatic navigation, GeoJSON, protected map sections and route/stop caches retain their existing behavior."
+      "trialSha256": "d1155d0a6890485ca5c1fcbf0cbf8da4dcbdd77c909f8f25fd7b09c440408eab",
+      "reason": "The desktop route picker prepares the final layout, fits once before stop rendering and shares reusable list markup with the existing six-context stop cache. Stop label placement indexes the active stop sequence once per batch, and fresh layers reuse their initial styles and placements. GeoJSON, protected map sections and programmatic navigation remain intact."
     }
   }
 }
