@@ -40,19 +40,21 @@ async function capture(page, fixture, kind) {
     const marker = stopMarkerByKey.get(key);
     const center = marker.getLatLng();
     const icon = stopOneWayArrowMarkers.find(overlay => overlay.getLatLng().equals(center))?.getElement();
-    const art = icon?.querySelector(".stop-oneway-indicator-inner");
+    const art = icon?.querySelector("svg.stop-oneway-indicator-inner");
     return {
       route: currentSelectedRouteId, selectedStop: currentSelectedStopKey, zoom: map.getZoom(), coordinates: center,
       bearing: art ? Number(art.dataset.onewayBearing) : null,
-      symbol: art?.matches("svg") ? "joined-tip" : art ? "arrow" : "circle",
+      symbol: art ? "joined-tip" : "circle",
+      svgSize: art ? [art.viewBox.baseVal.width, art.viewBox.baseVal.height] : null,
       label: marker.getTooltip()?.getElement()?.textContent.trim(),
       documentWidth: document.documentElement.scrollWidth
     };
   }, fixture.key);
   assert.equal(status.documentWidth, width);
   assert.equal(status.bearing, fixture.bearing, `${fixture.name} retains its D5.2 bearing or circular fallback`);
-  const expected = fixture.bearing === null ? "circle" : version === "before" ? "arrow" : "joined-tip";
-  assert.equal(status.symbol, expected);
+  assert.equal(status.symbol, fixture.bearing === null ? "circle" : "joined-tip");
+  const side = version === "before" ? 30 : 34;
+  assert.deepEqual(status.svgSize, fixture.bearing === null ? null : [side, side]);
   const file = `${width}x${height}-${fixture.name}-${kind}.png`;
   await page.screenshot({ path: join(output, file), animations: "disabled", caret: "hide" });
   report.screenshots.push({ file, viewport: [width, height], key: fixture.key, ...status });

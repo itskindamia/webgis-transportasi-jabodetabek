@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 env:
-  D52_BASELINE: 8352c81de442853ab66dcd0c0c0ae650802b6b3a
+  D52_BASELINE: a34f42ed7447c0536c2478bf25ecf071b6aa9a87
   WEBGIS_URL: https://itskindamia.github.io/webgis-transportasi-jabodetabek/
 jobs:
   one-way-direction:
@@ -79,6 +79,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ inputs.production && 'd521-production-visual-review' || 'd52-oneway-visual-review' }}
+          name: ${{ inputs.production && 'd523-production-visual-review' || 'd523-directional-marker-review' }}
           path: artifacts/d52-oneway/
           if-no-files-found: error
