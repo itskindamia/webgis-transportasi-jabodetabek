@@ -80,6 +80,10 @@ test("selected station and hit-target remain operational with compact panels", a
   await page.locator("#tlTabStops").click();
   await page.locator('#stopList [data-stop-key="BRT176_REG"]').click();
   await page.waitForFunction(() => currentSelectedStopKey === "BRT176_REG");
+  // Desktop popup mode preserves the active "Daftar halte" tab. Navigate
+  // explicitly to "Terpilih" to verify the detailed panel presentation.
+  await page.locator("#tlTabSelected").click();
+  await page.waitForFunction(() => document.getElementById("tlDetailPanel").dataset.tab === "selected");
   const state = await page.evaluate(() => {
     const point = stopMarkerByKey.get("BRT176_REG").getLatLng();
     const hit = stopHitLayer.getLayers().find(layer =>
