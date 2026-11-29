@@ -22,9 +22,14 @@ try {
       page.on("pageerror", error => errors.push(error.message));
       const capture = async (name, zoomAtStop = false) => {
         await waitForCamera(page, { realTiles: true, zoomAtStop });
+        await page.waitForFunction(() => [...document.querySelectorAll("#map canvas.leaflet-zoom-animated")]
+          .every(canvas => {
+            const transform = getComputedStyle(canvas).transform;
+            return transform === "none" || Math.abs(new DOMMatrixReadOnly(transform).a - 1) < 0.01;
+          }));
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        await page.screenshot({ path: join(output, `${width}x${height}-${name}.png`), animations: "disabled" });
+        await page.screenshot({ path: join(output, `${width}x${height}-${name}.png`) });
       };
       const openNetwork = async () => {
         if (mobile && !await page.locator("#statusSelect").isVisible()) {

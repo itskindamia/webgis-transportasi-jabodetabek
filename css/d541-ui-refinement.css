@@ -121,6 +121,10 @@
   body.tl-app .tl-basemap #tlStopInfoMode { padding-inline: 10px 27px; }
 }
 
+@media (min-width: 1024px) and (max-width: 1199px) {
+  body.tl-app.tl-detail-open.tl-legend-open .tl-map-caption { top: 8px; }
+}
+
 /* 6. Full-width opacity slider with true endpoint labels. Both desktop
    and mobile use the same accessible native input and output live value. */
 body.tl-app #basemapPanel .basemap-opacity-row {

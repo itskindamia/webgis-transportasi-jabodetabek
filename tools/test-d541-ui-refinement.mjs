@@ -161,12 +161,14 @@ test("D5.4.1: compact Detail actions, opacity endpoints, legend and zoom", async
     body.scrollTop = 20;
     return {
       legendTop: box.top - rect("#map").top, zoomBottom: rect("#map").bottom - rect("#lowerRightNavStack").bottom,
-      railGap: rect(".tl-map-actions").left - box.right, scrolled: body.scrollHeight <= body.clientHeight || body.scrollTop > 0
+      railGap: rect(".tl-map-actions").left - box.right,
+      captionClear: rect(".tl-map-caption").bottom <= box.top,
+      scrolled: body.scrollHeight <= body.clientHeight || body.scrollTop > 0
     };
   });
   assert.equal(chrome.legendTop, 38, "desktop legend is 16px above the compact baseline");
   assert.equal(chrome.zoomBottom, 11, "desktop zoom is 14px below the compact baseline");
-  assert.ok(chrome.railGap >= 8 && chrome.scrolled, "legend clears map controls and scrolls when needed");
+  assert.ok(chrome.railGap >= 8 && chrome.captionClear && chrome.scrolled, "legend clears map controls and scrolls when needed");
   await page.locator("#mobileInfoClose").click();
   await page.locator("#zoomInButton").click({ trial: true });
   assert.deepEqual(errors, []);
