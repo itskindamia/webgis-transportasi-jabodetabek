@@ -9,7 +9,9 @@ import { openLayout, selectRoute } from "./layout-browser.mjs";
 const url = process.env.D51_BENCH_URL;
 const viewport = { width: 1440, height: 900 };
 const iterations = Number(process.env.D51_BENCH_ITERATIONS || 10);
+const coldTrials = Number(process.env.D51_BENCH_COLD_TRIALS || 1);
 assert.ok(Number.isInteger(iterations) && iterations > 0, "benchmark iterations must be a positive integer");
+assert.ok(Number.isInteger(coldTrials) && coldTrials > 0, "cold trial count must be a positive integer");
 const scenarios = [
   ["BRT", ["BRT_01", "BRT_06", "BRT_09"]],
   ["KRL", ["KRL_TA", "KRL_CK", "KRL_BO"]],
@@ -146,6 +148,11 @@ async function measureRoute(page, mode, route) {
   return { mode, ...sample };
 }
 
+async function chooseMode(page, mode) {
+  await page.locator(`#tlModeChoices [data-mode="${mode}"]`).click();
+  await waitForCamera(page);
+}
+
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
 const browserVersion = browser.version();
 const samples = [];
@@ -154,12 +161,8 @@ const crossMode = [];
 try {
   const { page, context, errors } = await openBenchmark(browser);
   await installProbes(page);
-  const chooseMode = async mode => {
-    await page.locator(`#tlModeChoices [data-mode="${mode}"]`).click();
-    await waitForCamera(page);
-  };
   for (const [mode, routes] of scenarios) {
-    await chooseMode(mode);
+    await chooseMode(page, mode);
     for (let loop = 0; loop <= iterations; loop++) {
       for (const route of routes) {
         if (await page.locator("#routeSelect").inputValue() === route) {
@@ -168,18 +171,30 @@ try {
           await waitForCamera(page);
         }
         const sample = await measureRoute(page, mode, route);
-        if (loop === 0) cold.push(sample);
-        else samples.push(sample);
+        if (loop > 0) samples.push(sample);
+        else if (coldTrials === 1) cold.push(sample);
       }
     }
   }
   for (let index = 0; index < 12; index++) {
     const [mode, routes] = scenarios[index % scenarios.length];
-    await chooseMode(mode);
+    await chooseMode(page, mode);
     crossMode.push(await measureRoute(page, mode, routes[Math.floor(index / scenarios.length) % routes.length]));
   }
   assert.deepEqual(errors, []);
   await context.close();
+  if (coldTrials > 1) {
+    for (let trial = 0; trial < coldTrials; trial++) {
+      const session = await openBenchmark(browser);
+      await installProbes(session.page);
+      for (const [mode, routes] of scenarios) {
+        await chooseMode(session.page, mode);
+        for (const route of routes) cold.push(await measureRoute(session.page, mode, route));
+      }
+      assert.deepEqual(session.errors, []);
+      await session.context.close();
+    }
+  }
 } finally {
   await browser.close();
 }
@@ -214,7 +229,7 @@ console.log(JSON.stringify({
     camera: "First Leaflet move or zoomanim after a fit request with at least 1px of pan or 0.005 zoom-level change.",
     cache: url ? "Warm repeated routes with real production tiles and assets." : "Warm repeated routes with deterministic tile and font fixtures.",
     warmSamplesPerRoute: iterations,
-    coldSamplesPerRoute: 1
+    coldSamplesPerRoute: coldTrials
   },
   summary: Object.fromEntries([...groups, ["ALL", samples], ["COLD", cold], ["CROSS_MODE", crossMode]]
     .map(([group, records]) => [group, summarizeRoutes(records)])),

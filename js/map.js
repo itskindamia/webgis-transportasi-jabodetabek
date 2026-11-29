@@ -19951,14 +19951,9 @@ function getOperationalStopRole(
 
 function getOperationalStopRoleClass(
   feature,
-  routeId
+  routeId,
+  role = getOperationalStopRole(feature, routeId)
 ) {
-  const role =
-    getOperationalStopRole(
-      feature,
-      routeId
-    );
-
   if (role === "Tidak Dilayani") {
     return "is-not-served";
   }
@@ -25828,6 +25823,17 @@ function getVisibleStopLabelMarkerKeys(
     }
   );
 
+  const selectedKey = String(currentSelectedStopKey ?? "");
+  // The selected route shows one label per logical stop at every zoom.
+  // Only overview labels need priority, pixel projection and collision tests.
+  if (String(routeId) === String(currentSelectedRouteId)) {
+    markerGroups.forEach(group => {
+      const representative = group.find(item => item.stopKey === selectedKey) || group[0];
+      visibleKeys.add(representative.stopKey);
+    });
+    return visibleKeys;
+  }
+
   const logicalEntries =
     getLogicalOperationalStopEntries(
       routeId
@@ -25854,11 +25860,6 @@ function getVisibleStopLabelMarkerKeys(
   const total =
     logicalEntries.length;
 
-  const selectedKey =
-    String(
-      currentSelectedStopKey ?? ""
-    );
-
   const selectedFeature =
     selectedKey
       ? getStopByKey(
@@ -25878,16 +25879,6 @@ function getVisibleStopLabelMarkerKeys(
 
   const zoomBand =
     getStopZoomBand();
-
-  /*
-    Ketika satu rute/lin sedang dipilih, semua halte/stasiun
-    logis ditampilkan. Decluttering berbasis hide hanya dipakai
-    untuk konteks selain selected-route. Penyesuaian posisi
-    dilakukan oleh getStopLabelPlacement().
-  */
-  const forceAllSelectedRouteLabels =
-    String(routeId ?? "") ===
-    String(currentSelectedRouteId ?? "");
 
   const candidates = [];
 
@@ -25955,12 +25946,7 @@ function getVisibleStopLabelMarkerKeys(
         jangan buka kembali tooltip permanennya hanya karena
         zoom band dekat menampilkan semua label.
       */
-      /*
-        Pada rute terpilih, nama setiap halte yang sedang ditampilkan
-        harus tetap tersedia, termasuk halte temporary. Menutup popup
-        tidak boleh menghilangkan label permanen halte.
-      */
-      if (isDismissed && !forceAllSelectedRouteLabels) {
+      if (isDismissed) {
         return;
       }
 
@@ -25988,7 +25974,6 @@ function getVisibleStopLabelMarkerKeys(
           config.stride === 0;
 
       const eligible =
-        forceAllSelectedRouteLabels ||
         zoomBand === "near" ||
         isSelected ||
         isTerminus ||
@@ -26060,7 +26045,6 @@ function getVisibleStopLabelMarkerKeys(
   candidates.forEach(
     candidate => {
       if (
-        forceAllSelectedRouteLabels ||
         zoomBand === "near" ||
         candidate.isSelected
       ) {
@@ -27550,7 +27534,8 @@ function buildStopListMarkup(routeId) {
       const roleClass =
         getOperationalStopRoleClass(
           feature,
-          routeId
+          routeId,
+          role
         );
 
       /*

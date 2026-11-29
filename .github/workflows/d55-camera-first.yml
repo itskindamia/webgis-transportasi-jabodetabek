@@ -44,6 +44,8 @@ jobs:
         run: node --test --test-concurrency=1 tools/test-d55-camera-first.mjs
       - name: Measure cold, warm and cross-mode switches against compact main
         shell: bash
+        env:
+          D51_BENCH_COLD_TRIALS: 3
         run: |
           mkdir -p artifacts/d55
           D51_BENCH_SHA="$(git -C d55-baseline rev-parse HEAD)" LAYOUT_APP_ROOT="$PWD/d55-baseline" node tools/benchmark-d51-route-switch.mjs > artifacts/d55/main.json
