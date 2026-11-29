@@ -83,6 +83,7 @@ test("D5.4.1: opacity endpoints aligned, station action buttons compact", async 
 test("D5.4.1: mobile maintains full map, unchanged click targets and moved legend",async t=>{
   const {page,context,errors}=await openLayout(browser,390,844);
   t.after(()=>context.close());
+  await page.click("#mobileBottomRouteButton");
   const x=await page.evaluate(()=>({
     map:document.querySelector("#map").getBoundingClientRect().width,
     legendBottom:getComputedStyle(document.querySelector("#rightInfoPanel")).bottom,
@@ -92,6 +93,6 @@ test("D5.4.1: mobile maintains full map, unchanged click targets and moved legen
   assert.equal(x.map,390);
   assert.equal(x.legendBottom,"24px");
   assert.equal(x.zoomBottom,"78px");
-  assert.ok(x.statusHeight>=34,"mobile status selector retains its original size");
+  assert.ok(x.statusHeight>=39 && x.statusHeight<=41,"mobile status selector remains 40px when sheet is open");
   assert.deepEqual(errors,[]);
 });
