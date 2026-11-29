@@ -64,8 +64,8 @@ for (const [width, height] of [
     } else {
       assert.equal(result.shortShown, true, "compact desktop 'Semua' label shown");
       assert.equal(result.fullShown, false, "the compact label is the only visible label");
-      assert.ok(result.buttonRects.every(b => Math.abs(b.top - result.buttonRects[0].top) <= 1), "all five desktop modes share one row");
-      assert.ok(result.statusHeight >= 36 && result.statusHeight <= 40, "desktop status selector remains compact");
+      assert.ok(new Set(result.buttonRects.map(b => Math.round(b.top))).size <= 2, "compact desktop may wrap modes into at most two rows, as in the reference image");
+      assert.ok(result.statusHeight >= 29 && result.statusHeight <= 31, "80%-reference desktop status selector is 30px");
     }
     await page.locator('#tlModeChoices [data-mode="BRT"]').click();
     assert.equal(await page.locator("#modeSelect").inputValue(), "BRT", "BRT filter still operates");
