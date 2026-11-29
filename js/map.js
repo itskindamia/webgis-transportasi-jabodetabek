@@ -27032,7 +27032,7 @@ function drawStops(routeId) {
             icon: L.divIcon({
               className: "stop-oneway-indicator",
               html: `<svg class="stop-oneway-indicator-inner" viewBox="0 0 30 30" data-oneway-bearing="${bearing}" style="--stop-oneway-angle:${bearing}deg;--stop-oneway-color:${color}" aria-hidden="true" focusable="false">
-                <path d="M11 7.5 15 2.5 19 7.5 A8.5 8.5 0 1 1 11 7.5Z"/>
+                <path d="M9.5 8.5 15 1.2 20.5 8.5 A8.5 8.5 0 1 1 9.5 8.5Z"/>
               </svg>`,
               iconSize: [30, 30],
               iconAnchor: [15, 15]
