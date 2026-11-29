@@ -1,0 +1,34 @@
+name: D5.5 Camera-first route switching QA
+on:
+  pull_request:
+    paths:
+      - 'js/map.js'
+      - 'docs/layout-tabler/source-integrity.json'
+      - 'tools/test-d55-camera-first.mjs'
+      - '.github/workflows/d55-camera-first.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  d55-camera-first:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Browser
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v chromium)" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium
+          fi
+      - name: Camera-first and rapid-switch browser regression
+        run: node --test --test-concurrency=1 tools/test-d55-camera-first.mjs
