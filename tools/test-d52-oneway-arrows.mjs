@@ -195,8 +195,8 @@ test("D5.2.1 the joined tip and circle share corridor color, anchor and local be
   assert.deepEqual(errors, []);
 });
 
-for (const [width, height] of [[1280, 720], [390, 844]]) {
-  test(`D5.2.1 the actual Penjaringan hit target keeps Popup, Detail and permalink at ${width}px`, async t => {
+for (const [width, height] of [[1280, 720], [1440, 900], [390, 844]]) {
+  test(`D5.2 the actual Penjaringan hit target keeps Popup, Detail and permalink at ${width}px`, async t => {
     const { page, errors } = await openBrt12(t, width, height);
     await waitForCamera(page);
     await page.locator("#tlDetailClose:visible").click();
@@ -261,38 +261,69 @@ test("D5.2: synthetic bend rotates according to nearest local route segment", as
 });
 
 
-test("D5.2.2 the one-way triangle is prominent without enlarging its circle or click target", async t => {
-  const { page, errors } = await openBrt12(t);
-  const result = await page.evaluate(() => {
-    const stop = stopMarkerByKey.get("BRT176_REG");
-    const coordinate = stop.getLatLng();
-    const marker = stopOneWayArrowMarkers.find(item => item.getLatLng().equals(coordinate));
-    const svg = marker.getElement().querySelector(".stop-oneway-indicator-inner");
-    const path = svg.querySelector("path");
-    const numbers = [...path.getAttribute("d").matchAll(/[\d.]+/g)].map(match => Number(match[0]));
-    const box = path.getBBox();
-    const clickTarget = stopHitLayer.getLayers().find(item =>
-      item.options.pane === "stopClickPane" && item.getLatLng().equals(coordinate));
-    return {
-      baseWidth: numbers[4] - numbers[0],
-      tipHeight: numbers[1] - numbers[3],
-      tipExtension: 15 - box.width / 2 - box.y,
-      circleDiameter: box.width,
-      svgBox: [svg.viewBox.baseVal.width, svg.viewBox.baseVal.height],
-      markerSize: marker.options.icon.options.iconSize,
-      markerAnchor: marker.options.icon.options.iconAnchor,
-      clickSize: clickTarget.options.icon.options.iconSize,
-      bearing: Number(svg.dataset.onewayBearing)
-    };
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`D5.2.3 the larger joined triangle fits its icon at any bearing at ${width}px`, async t => {
+    const { page, errors } = await openBrt12(t, width, height);
+    await waitForCamera(page);
+    const result = await page.evaluate(key => {
+      const coordinate = stopMarkerByKey.get(key).getLatLng();
+      const marker = stopOneWayArrowMarkers.find(item => item.getLatLng().equals(coordinate));
+      const icon = marker.getElement();
+      const svg = icon.querySelector(".stop-oneway-indicator-inner");
+      const path = svg.querySelector("path");
+      const [leftX, leftY, tipX, tipY, rightX, rightY] = path.getAttribute("d").match(/[\d.]+/g).map(Number);
+      const box = path.getBBox();
+      const radius = box.width / 2;
+      const { width, height } = svg.viewBox.baseVal;
+      const center = new DOMPoint(width / 2, height / 2);
+      const stroke = getComputedStyle(path);
+      const strokeWidth = parseFloat(stroke.strokeWidth);
+      const circleOffset = Math.hypot(box.x + radius - center.x, box.y + box.height - radius - center.y);
+      const distance = (x, y) => Math.hypot(x - center.x, y - center.y);
+      // Line segments and the circle arc fit inside this radius, including the round stroke.
+      const paintedRadius = Math.max(radius + circleOffset, distance(tipX, tipY),
+        distance(leftX, leftY), distance(rightX, rightY)) + strokeWidth / 2;
+      const viewPadding = Math.min(width, height) / 2 - paintedRadius;
+      const rect = icon.getBoundingClientRect();
+      const angle = svg.style.getPropertyValue("--stop-oneway-angle");
+      const tip = new DOMPoint(tipX, tipY);
+      const renderedPadding = Math.min(...[0, 45, 90, 135, 180, 225, 270, 315].map(bearing => {
+        svg.style.setProperty("--stop-oneway-angle", `${bearing}deg`);
+        const { x, y } = tip.matrixTransform(svg.getScreenCTM());
+        return Math.min(x - rect.left, rect.right - x, y - rect.top, rect.bottom - y) - strokeWidth / 2;
+      }));
+      svg.style.setProperty("--stop-oneway-angle", angle);
+      const clickTarget = stopHitLayer.getLayers().find(item =>
+        item.options.pane === "stopClickPane" && item.getLatLng().equals(coordinate));
+      return {
+        baseWidth: rightX - leftX,
+        tipHeight: leftY - tipY,
+        tipExtension: center.y - radius - box.y,
+        circleDiameter: box.width,
+        circleOffset,
+        strokeWidth,
+        roundStroke: stroke.strokeLinejoin === "round",
+        viewPadding,
+        renderedPadding,
+        svgBox: [width, height],
+        markerSize: marker.options.icon.options.iconSize,
+        markerAnchor: marker.options.icon.options.iconAnchor,
+        clickSize: clickTarget.options.icon.options.iconSize,
+        bearing: Number(svg.dataset.onewayBearing)
+      };
+    }, penjaringan.key);
+    assert.ok(Math.abs(result.baseWidth - 14) < 0.1, "the chord at the base is about 14px");
+    assert.ok(Math.abs(result.tipHeight - 10) < 0.1, "the base-to-tip height is about 10px");
+    assert.ok(result.tipExtension >= 6, "the tip projects beyond the original circle");
+    assert.ok(Math.abs(result.circleDiameter - 17) < 0.1 && result.circleOffset < 0.01, "circle stays centered and 17px wide");
+    assert.equal(result.strokeWidth, 2);
+    assert.ok(result.roundStroke && result.viewPadding > 1, "the white outline has clearance at every bearing");
+    assert.ok(result.renderedPadding > 1, "the rotated SVG tip stays inside the visual icon");
+    assert.deepEqual(result.svgBox, [34, 34]);
+    assert.deepEqual(result.markerSize, [34, 34]);
+    assert.deepEqual(result.markerAnchor, [17, 17]);
+    assert.deepEqual(result.clickSize, [36, 36]);
+    assert.equal(result.bearing, 353.5);
+    assert.deepEqual(errors, []);
   });
-  assert.ok(result.baseWidth >= 10.5, "triangle base is wider than D5.2.1");
-  assert.ok(result.tipHeight >= 7, "triangle tip projects distinctly from the circle");
-  assert.ok(result.tipExtension >= 5, "tip remains discernible at default zoom");
-  assert.ok(Math.abs(result.circleDiameter - 17) < 0.2, "circle stays 17px in the SVG");
-  assert.deepEqual(result.svgBox, [30, 30]);
-  assert.deepEqual(result.markerSize, [30, 30]);
-  assert.deepEqual(result.markerAnchor, [15, 15]);
-  assert.deepEqual(result.clickSize, [36, 36]);
-  assert.ok(Math.abs(result.bearing - 353.5) < 0.2, "Penjaringan keeps its route-derived bearing");
-  assert.deepEqual(errors, []);
-});
+}

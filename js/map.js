@@ -27103,17 +27103,17 @@ function drawStops(routeId) {
           const color = /^#[a-f0-9]{6}$/i.test(routeColor)
             ? routeColor : "#267d48";
           const bearing = oneWay.bearing;
-          // The circle is centered at (15, 15); its arc joins the small tip
-          // into one white-outlined silhouette. Leaflet anchors that center.
+          // A 14px chord joins the 10px tip to the circle centered at (17, 17).
+          // The rounded outline fits inside the viewBox at any bearing.
           const arrowMarker = L.marker(layer.getLatLng(), {
             pane: "stopHitPane",
             icon: L.divIcon({
               className: "stop-oneway-indicator",
-              html: `<svg class="stop-oneway-indicator-inner" viewBox="0 0 30 30" data-oneway-bearing="${bearing}" style="--stop-oneway-angle:${bearing}deg;--stop-oneway-color:${color}" aria-hidden="true" focusable="false">
-                <path d="M9.5 8.5 15 1.2 20.5 8.5 A8.5 8.5 0 1 1 9.5 8.5Z"/>
+              html: `<svg class="stop-oneway-indicator-inner" viewBox="0 0 34 34" data-oneway-bearing="${bearing}" style="--stop-oneway-angle:${bearing}deg;--stop-oneway-color:${color}" aria-hidden="true" focusable="false">
+                <path d="M10 12.178 17 2.178 24 12.178 A8.5 8.5 0 1 1 10 12.178Z"/>
               </svg>`,
-              iconSize: [30, 30],
-              iconAnchor: [15, 15]
+              iconSize: [34, 34],
+              iconAnchor: [17, 17]
             }),
             interactive: false,
             keyboard: false
