@@ -11,11 +11,18 @@ before(async () => {
 });
 after(async () => browser?.close());
 
+async function selectRouteReady(page, route) {
+  await selectRoute(page, route);
+  await page.waitForFunction(id =>
+    currentSelectedRouteId === id && stopLayer && stopHitLayer &&
+    stopMarkerByKey.size > 0, route);
+}
+
 async function openBrt(t, route = "BRT_01") {
   const view = await openLayout(browser, 1440, 900);
   t.after(() => view.context.close());
   await view.page.locator('[data-mode="BRT"]').click();
-  await selectRoute(view.page, route);
+  await selectRouteReady(view.page, route);
   return view;
 }
 
@@ -28,14 +35,14 @@ test("D5.3: returning to a route reuses its stop, hit-target and marker instance
       marker: stopMarkerByKey.get("BRT010_REG")
     };
   });
-  await selectRoute(page, "BRT_06");
+  await selectRouteReady(page, "BRT_06");
   const detached = await page.evaluate(() => ({
     visual: map.hasLayer(window.__d53First.visual),
     hit: map.hasLayer(window.__d53First.hit)
   }));
   assert.deepEqual(detached, { visual: false, hit: false },
     "cached markers must be detached and not intercept clicks on another route");
-  await selectRoute(page, "BRT_01");
+  await selectRouteReady(page, "BRT_01");
   const restored = await page.evaluate(() => ({
     visual: stopLayer === window.__d53First.visual,
     hit: stopHitLayer === window.__d53First.hit,
@@ -65,11 +72,11 @@ test("D5.3: one-way arrow overlays are reused without duplicates, including zoom
       count: stopOneWayArrowMarkers.length
     };
   });
-  await selectRoute(page, "BRT_06");
+  await selectRouteReady(page, "BRT_06");
   assert.equal(await page.evaluate(() =>
     document.querySelectorAll("#map .stop-oneway-indicator").length), 0,
   "inactive route cannot leave stale arrows above its successor");
-  await selectRoute(page, "BRT_12");
+  await selectRouteReady(page, "BRT_12");
   const restored = await page.evaluate(() => ({
     group: stopHitLayer === window.__d53Arrows.group,
     marker: stopOneWayArrowMarkers[0] === window.__d53Arrows.marker,
@@ -121,7 +128,7 @@ test("D5.3: bounded LRU evicts old route groups without leaving interactive over
   const { page, errors } = await openBrt(t);
   await page.evaluate(() => { window.__d53OriginalStopLayer = stopLayer; });
   for (const route of ["BRT_06", "BRT_09", "BRT_12", "BRT_04", "BRT_05", "BRT_07", "BRT_02"]) {
-    await selectRoute(page, route);
+    await selectRouteReady(page, route);
   }
   const cache = await page.evaluate(() => ({
     size: stopLayerCache.size,
@@ -135,7 +142,7 @@ test("D5.3: bounded LRU evicts old route groups without leaving interactive over
   assert.ok(cache.size <= cache.limit, "LRU cache must be bounded even after many route switches");
   assert.equal(cache.hasOldRoute, false, "first route must be evicted from LRU");
   assert.equal(cache.currentLayers, cache.activeMarkers);
-  await selectRoute(page, "BRT_01");
+  await selectRouteReady(page, "BRT_01");
   assert.equal(await page.evaluate(() => stopLayer === window.__d53OriginalStopLayer), false,
     "evicted route must be rebuilt rather than attaching an obsolete marker group");
   assert.deepEqual(errors, []);
@@ -146,7 +153,7 @@ test("D5.3: shared LRT stop route-switch leaves only one active Leaflet popup", 
   const { page, context, errors } = await openLayout(browser, 1440, 900);
   t.after(() => context.close());
   await page.locator('[data-mode="LRT"]').click();
-  await selectRoute(page, "LRT_JB_BK");
+  await selectRouteReady(page, "LRT_JB_BK");
   await page.locator("#tlTabStops").click();
   await page.locator('#stopList [data-stop-key="LRTJB008_01"]').click();
   await page.waitForFunction(() => currentSelectedStopKey === "LRTJB008_01");
