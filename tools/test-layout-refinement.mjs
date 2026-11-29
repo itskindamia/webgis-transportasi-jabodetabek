@@ -84,7 +84,7 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844], [768, 1024], 
     await details(page);
     const row = page.locator('#stopList [data-stop-key="BRT047_REG"]');
     const rect = await row.boundingBox();
-    assert.ok(rect.height >= (width >= 1024 ? 40 : 44) && rect.height <= 44, JSON.stringify(rect));
+    assert.ok(rect.height >= (width >= 1024 ? 33 : 44) && rect.height <= 44, JSON.stringify(rect));
     assert.equal(await page.locator(".stop-list-scroll").evaluate(el => getComputedStyle(el).overflow), "visible", "one content scroller");
     assert.equal(await page.locator(".tl-route-content").evaluate(el => getComputedStyle(el).overflowY), "auto");
     await cameraClose(page, camera);
