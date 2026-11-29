@@ -146,7 +146,7 @@ test("D5 opacity is live on each basemap, commits to the permalink and validates
   assert.deepEqual(errors, []);
 });
 
-for (const [width, expected] of [[1024, 228], [1280, 256], [1440, 312]]) {
+for (const [width, expected] of [[1024, 224], [1280, 250], [1440, 250]]) {
   test(`D5 adaptive workspace preserves route, camera, keyboard and filters at ${width}px`, async t => {
     const { page, errors } = await app(t, width, 900);
     await acceptWelcome(page);
@@ -154,12 +154,12 @@ for (const [width, expected] of [[1024, 228], [1280, 256], [1440, 312]]) {
     await page.click("#tlDetailClose");
     await waitForCamera(page);
     const sidebar = page.locator("#filterPanel");
-    assert.equal((await sidebar.boundingBox()).width, 312);
+    assert.equal((await sidebar.boundingBox()).width, expected);
     const before = await readSelection(page);
     await page.locator("#tlDetailsToggle").press("Enter");
     await waitForCamera(page);
     assert.equal((await sidebar.boundingBox()).width, expected);
-    assert.equal(await page.evaluate(() => map.getSize().x), width - expected - (width < 1440 ? 320 : 352));
+    assert.equal(await page.evaluate(() => map.getSize().x), width - expected - (width < 1200 ? 256 : 282));
     assert.equal(await page.locator("#tlRouteList [aria-current=true]").getAttribute("data-route-id"), before.route);
     const after = await readSelection(page);
     assert.deepEqual({ ...after, camera: null }, { ...before, camera: null });
@@ -181,7 +181,7 @@ for (const [width, expected] of [[1024, 228], [1280, 256], [1440, 312]]) {
         const rect = el.getBoundingClientRect();
         return { width: rect.width, height: rect.height, reachable: el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)) };
       }));
-    assert.ok(controls.every(box => box.width === 34 && box.height >= 36 && box.reachable));
+    assert.ok(controls.every(box => box.width === 30 && box.height >= 30 && box.reachable));
     if (width === 1440) {
       await page.evaluate(() => map.setZoom(map.getMinZoom(), { animate: false }));
       assert.equal(await page.locator("#zoomOutButton").isDisabled(), true);

@@ -16,9 +16,9 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080]]) {
     const { page, context, errors } = await openLayout(browser, width, height);
     t.after(() => context.close());
     const sidebar = await page.locator("#filterPanel").boundingBox();
-    assert.ok(sidebar.width >= 300 && sidebar.width <= 320);
+    assert.equal(sidebar.width, 250, "compact desktop sidebar is 250px");
     const header = await page.locator(".tl-header").boundingBox();
-    assert.ok(header.height >= 56 && header.height <= 60);
+    assert.equal(header.height, 46, "compact desktop header is 46px");
     const expanded = await readMap(page);
     assert.equal(expanded.documentWidth, width);
     assert.deepEqual(expanded.size, [width - sidebar.width, height - header.height]);

@@ -1,0 +1,45 @@
+name: Desktop compact 80-percent reference QA
+
+on:
+  pull_request:
+    paths:
+      - 'css/desktop-compact.css'
+      - 'index.html'
+      - 'tools/test-layout-desktop-compact.mjs'
+      - '.github/workflows/desktop-compact.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compact-desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Locate Chromium
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v chromium)" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium
+          fi
+      - name: Verify compact desktop proportions, map geometry and mobile
+        run: node --test --test-concurrency=1 tools/test-layout-desktop-compact.mjs
+      - name: Upload viewport comparisons
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-compact-80-screenshots
+          path: artifacts/desktop-compact/
+          if-no-files-found: warn

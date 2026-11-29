@@ -1,0 +1,174 @@
+/*
+ * Desktop compact density (reference: 80% browser-zoom screenshot).
+ * Recreate the visual proportions with actual CSS dimensions. Do NOT use
+ * zoom, transform: scale, or scale() on the Leaflet map/shell: Leaflet's
+ * pixel coordinates, hit targets and fitBounds depend on unscaled bounds.
+ * Tablet/mobile retain their existing breakpoints and touch targets.
+ */
+@media (min-width: 1024px) {
+  :root {
+    --tl-header: 46px;
+    --tl-sidebar: 250px;
+    --tl-detail: 282px;
+    --tl-inset: 16px;
+    --tl-control: 30px;
+    --tl-radius: 7px;
+  }
+  /* Overrides the 1024–1365px open-detail sidebar expansion. */
+  .tl-detail-open { --tl-sidebar: 250px; }
+
+  body.tl-app { font-size: 12px; }
+  .tl-app .icon, .tl-app .toolbar-icon {
+    width: 16px; height: 16px; flex-basis: 16px;
+  }
+  .tl-app .btn-icon { width: 30px; height: 30px; min-width: 30px; padding: 6px; }
+  .tl-header { gap: 14px; }
+  .tl-brand-area { gap: 9px; }
+  .tl-brand { gap: 8px; }
+  .tl-brand-mark { width: 26px; height: 26px; border-radius: 6px; }
+  .tl-brand .tl-brand-title-desktop { font-size: 12px; letter-spacing: 0; }
+  .tl-header-action { height: 29px; padding: 0 8px; font-size: 11px; gap: 5px; }
+  .tl-header-actions .icon { width: 15px; height: 15px; flex-basis: 15px; }
+
+  /* Left filter: 312px → 250px. */
+  .tl-network .tl-panel-heading { min-height: 45px; padding: 6px 16px; }
+  .tl-network .tl-panel-heading h2 { font-size: 15px; letter-spacing: -.15px; }
+  .tl-network .tl-search { margin: 0 16px; }
+  .tl-network .tl-search .form-control {
+    height: 30px; min-height: 30px; font-size: 11px;
+    padding: 5px 48px 5px 29px;
+  }
+  .tl-network .global-search-icon { width: 14px; height: 14px; left: 9px; }
+  .tl-network .tl-search .global-search-submit {
+    right: 4px; height: 23px; min-height: 23px;
+    padding: 0 6px; font-size: 10px;
+  }
+  .tl-network .tl-search .global-search-clear {
+    top: 3px; right: 40px; width: 22px; height: 24px;
+  }
+  .tl-network .tl-search:has(.global-search-clear:not([hidden])) .form-control {
+    padding-right: 67px;
+  }
+  .tl-network .filter-panel-content { padding: 11px 16px; }
+  .tl-network .tl-section-label, .tl-network .form-label {
+    margin-bottom: 5px; font-size: 11px;
+  }
+  .tl-network .tl-mode-section,
+  .tl-network .filter-grid .form-field { margin-bottom: 13px; }
+  /* Five service chips must always fit on one row at 224–250px. */
+  .tl-network .tl-mode-choices {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    width: 100%;
+  }
+  .tl-network .tl-mode-choices .tl-mode-button {
+    min-width: 0;
+    min-height: 26px;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .tl-network .tl-mode-choices .tl-mode-button:first-child {
+    grid-column: auto;
+  }
+  .tl-network .tl-mode-dot { width: 6px; height: 6px; flex-basis: 6px; }
+  .tl-app .tl-network .form-select { height: 30px; min-height: 30px; font-size: 11px; }
+  .tl-network .route-compare-control { margin-top: 7px; }
+  .tl-network .route-compare-add { min-height: 30px; padding: 6px 8px; font-size: 11px; }
+  .tl-network .tl-route-list { margin-top: 6px; }
+  .tl-network .tl-route-list-group { margin: 9px 0 3px; font-size: 10px; }
+  .tl-network .tl-route-choice {
+    grid-template-columns: 21px minmax(0, 1fr) 10px;
+    min-height: 33px; padding: 4px 6px;
+    gap: 7px; font-size: 11px; line-height: 1.25;
+  }
+  .tl-network .tl-route-choice-all { min-height: 30px; }
+  .tl-network .tl-route-choice-relation { margin-top: 1px; font-size: 10px; }
+  .tl-network .tl-route-choice-badge .brt-route-badge {
+    width: 19px; height: 19px; font-size: 10px;
+  }
+  .tl-network .tl-route-choice-badge .rail-line-badge-image {
+    width: 19px; height: 19px;
+  }
+  .tl-network .tl-route-choice-badge .rail-line-badge-fallback {
+    min-width: 18px; min-height: 18px; font-size: 9px;
+  }
+  .tl-network-footer { padding: 7px 16px 9px; }
+  .tl-network .tl-live-count { font-size: 10px; }
+  .tl-network .tl-note-link { padding-top: 3px; font-size: 10px; }
+
+  /* Right detail: 352px → 282px. */
+  .tl-detail-heading { min-height: 54px; padding: 9px 16px 7px; }
+  .tl-detail-heading h2 { margin-top: 2px; font-size: 14px; }
+  .tl-detail-heading p { margin-top: 2px; font-size: 10px; }
+  .tl-detail-heading .tl-eyebrow { font-size: 8px; letter-spacing: .75px; }
+  .tl-detail-heading-actions { gap: 5px; }
+  .tl-detail-heading .tl-return-to-popup {
+    min-height: 28px; padding: 5px 7px; font-size: 10px;
+  }
+  .tl-detail-tabs { padding-inline: 16px; gap: 16px; }
+  .tl-detail-tabs .nav-link {
+    min-height: 36px; padding: 5px 0; font-size: 11px;
+  }
+  .tl-route-content { padding: 7px 16px; }
+  .tl-app .tl-route-content .stop-list-item { min-height: 33px; font-size: 11px; }
+  .tl-route-content .stop-list-name { font-size: 11px; }
+  .tl-route-content .route-title { font-size: 14px; }
+  .tl-route-content .route-system-name { font-size: 10px; }
+  .tl-route-content .route-summary-item { min-height: 27px; padding: 4px 6px; }
+  .tl-route-content .route-summary-item > span { font-size: 10px; }
+  .tl-route-content .route-summary-item > strong { font-size: 12px; }
+  .tl-app .tl-detail-panel .stop-popup-ui { font-size: 11px; }
+  .tl-app .tl-detail-panel .stop-popup-title { font-size: 18px; }
+  .tl-app .tl-detail-panel .stop-popup-eyebrow { font-size: 10px; }
+
+  /* Map chrome shrinks; Leaflet markers/geometry/hit areas do not. */
+  .tl-map-caption {
+    height: 30px; padding: 0 10px; gap: 6px;
+    font-size: 10px; border-radius: 7px;
+  }
+  .tl-map-actions { gap: 6px; }
+  .tl-map-actions .btn, .tl-map-navigation .btn {
+    width: 30px; height: 30px; min-height: 30px; padding: 6px;
+  }
+  .tl-map-actions .btn svg { width: 16px; height: 16px; }
+  .tl-map-navigation { bottom: 25px; gap: 6px; }
+  .tl-map-navigation .floating-zoom .btn {
+    width: 30px; min-width: 30px; font-size: 19px;
+  }
+  .tl-dock { bottom: 16px; left: calc(var(--tl-sidebar) + 16px); padding: 4px; gap: 2px; }
+  .left-panel-collapsed .tl-dock { left: 16px; }
+  .tl-dock .btn { min-height: 27px; font-size: 11px; padding: 0 7px; }
+  .tl-dock .toolbar-scale { min-height: 27px; font-size: 10px; padding-inline: 8px; min-width: 62px; }
+
+  /* Compact overlays follow the same desktop density. */
+  .tl-basemap { width: 288px; bottom: 58px; padding: 12px; }
+  .tl-basemap .basemap-header { margin-bottom: 10px; }
+  .tl-basemap h2 { font-size: 12px; }
+  .tl-basemap .basemap-carousel { gap: 7px; }
+  .tl-basemap .basemap-preview-map { height: 52px; }
+  .tl-basemap .basemap-option-label { font-size: 9px; padding: 4px 2px 2px; }
+  .tl-basemap .basemap-opacity-row { margin-top: 10px; padding-top: 10px; font-size: 10px; }
+  .tl-basemap .basemap-opacity-label { font-size: 11px; }
+  .tl-basemap .tl-stop-info-setting {
+    grid-template-columns: minmax(0, 1fr) 110px;
+    font-size: 11px; margin-top: 10px; padding-top: 10px;
+  }
+  .tl-basemap .tl-stop-info-setting .form-select { min-height: 30px; font-size: 11px; }
+
+  .tl-legend { width: 280px; }
+  .tl-legend .right-info-header { padding: 9px 12px; }
+  .tl-legend .right-info-body { padding: 11px; }
+  .tl-legend .right-info-header h1 { font-size: 13px; }
+}
+
+/* Preserve space for the map on narrow desktop windows. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  :root { --tl-sidebar: 224px; --tl-detail: 256px; }
+  .tl-detail-open { --tl-sidebar: 224px; }
+  .tl-brand .tl-brand-title-desktop { font-size: 11px; }
+}
