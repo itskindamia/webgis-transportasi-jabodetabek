@@ -99,7 +99,7 @@ test("D5 opacity is live on each basemap, commits to the permalink and validates
   await chooseRoute(page);
   const route = await page.evaluate(() => currentSelectedRouteId);
   await page.click("#basemapButton");
-  const slider = page.getByRole("slider", { name: "Kejelasan peta dasar" });
+  const slider = page.getByRole("slider", { name: "Kejelasan peta", exact: true });
   assert.equal(await slider.inputValue(), "100");
   const href = page.url();
   const state = () => page.evaluate(() => ({

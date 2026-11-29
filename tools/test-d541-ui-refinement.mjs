@@ -4,95 +4,198 @@ import { chromium } from "playwright";
 import { openLayout, selectRoute } from "./layout-browser.mjs";
 
 let browser;
-before(async () => { browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined }); });
+before(async () => {
+  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
+});
 after(async () => { await browser?.close(); });
 
-test("D5.4.1: desktop compact filters, labels, and BRT numbers stay legible", async t => {
-  const { page, context, errors } = await openLayout(browser, 1536, 900);
+const desktopSizes = [[1536, 900], [1440, 900], [1280, 720], [1100, 800]];
+
+for (const [width, height] of desktopSizes) {
+  test(`D5.4.1: compact filters, badge digits and Info icon at ${width}×${height}`, async t => {
+    const { page, context, errors } = await openLayout(browser, width, height);
+    t.after(() => context.close());
+    await page.evaluate(() => document.fonts.ready);
+    const status = await page.locator("#statusSelect").evaluate(select => {
+      const css = getComputedStyle(select);
+      const canvas = document.createElement("canvas").getContext("2d");
+      canvas.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+      const labels = [...select.options].filter(option => !option.hidden).map(option => option.text);
+      const contentWidth = select.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      return {
+        labels, textFits: labels.every(label => canvas.measureText(label).width <= contentWidth),
+        height: select.getBoundingClientRect().height, lineHeight: parseFloat(css.lineHeight),
+        paddingTop: css.paddingTop, paddingBottom: css.paddingBottom, boxSizing: css.boxSizing
+      };
+    });
+    assert.deepEqual(status.labels, ["Semua Status", "Eksisting", "Dalam Pembangunan", "Rencana", "Usulan", "Skenario", "Nonaktif"]);
+    assert.ok(status.textFits, "even the longest native status label fits with room for the chevron");
+    assert.equal(status.height, 32);
+    assert.equal(status.lineHeight, 30);
+    assert.equal(status.paddingTop, status.paddingBottom);
+    assert.equal(status.boxSizing, "border-box");
+
+    await page.locator('[data-mode="BRT"]').click();
+    const dockInfo = page.locator("#tlDockAbout");
+    await dockInfo.hover();
+    const layout = await page.evaluate(() => {
+      const row = document.querySelector(".tl-route-choice-all");
+      const label = row.querySelector("strong");
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      const rowBox = row.getBoundingClientRect();
+      const textBox = text.getBoundingClientRect();
+      const digits = ["BRT_01", "BRT_12"].map(id => {
+        const digit = document.querySelector(`.tl-route-choice[data-route-id="${id}"] .tj-route-code`);
+        const { color, fontSize, textShadow } = getComputedStyle(digit);
+        const badge = digit.parentElement.getBoundingClientRect();
+        return { color, fontSize: parseFloat(fontSize), textShadow, width: badge.width, height: badge.height };
+      });
+      const button = document.querySelector("#tlDockAbout").getBoundingClientRect();
+      const icon = document.querySelector("#tlDockAbout svg");
+      const glyph = icon.getBBox();
+      const center = new DOMPoint(glyph.x + glyph.width / 2, glyph.y + glyph.height / 2)
+        .matrixTransform(icon.getScreenCTM());
+      const mapStyle = getComputedStyle(document.getElementById("map"));
+      return {
+        label: label.textContent, lineCount: text.getClientRects().length,
+        labelFits: rowBox.right - textBox.right >= 18, active: row.getAttribute("aria-current"),
+        checkAlign: getComputedStyle(row, "::after").justifySelf, digits,
+        centerOffset: [center.x - button.left - button.width / 2, center.y - button.top - button.height / 2],
+        sidebar: document.getElementById("filterPanel").getBoundingClientRect().width,
+        header: document.querySelector(".tl-header").getBoundingClientRect().height,
+        mapTransform: mapStyle.transform, mapZoom: mapStyle.zoom, scrollWidth: document.documentElement.scrollWidth
+      };
+    });
+    assert.equal(layout.label, "Semua Koridor");
+    assert.equal(layout.lineCount, 1);
+    assert.ok(layout.labelFits, "full label and its check fit in the row");
+    assert.equal(layout.active, "true");
+    assert.equal(layout.checkAlign, "end");
+    assert.ok(layout.digits.every(x => x.color === "rgb(255, 255, 255)" && x.textShadow !== "none"));
+    assert.ok(layout.digits.every(x => x.width === 21 && x.height === 21));
+    assert.ok(layout.digits[0].fontSize >= 11 && layout.digits[1].fontSize >= 10);
+    assert.ok(layout.centerOffset.every(offset => Math.abs(offset) <= 0.5), `visible info glyph centers at ${layout.centerOffset}`);
+    assert.equal(layout.sidebar, width >= 1200 ? 250 : 224);
+    assert.equal(layout.header, 46);
+    assert.equal(layout.mapTransform, "none");
+    assert.equal(Number(layout.mapZoom), 1);
+    assert.equal(layout.scrollWidth, width);
+    await dockInfo.click();
+    assert.equal(await page.locator("#infoModal").isVisible(), true);
+    assert.deepEqual(errors, []);
+  });
+}
+
+test("D5.4.1: compact Detail actions, opacity endpoints, legend and zoom", async t => {
+  const { page, context, errors } = await openLayout(browser, 1100, 800);
   t.after(() => context.close());
-  await page.locator('[data-mode="BRT"]').click();
-  const x = await page.evaluate(() => {
-    const row = document.querySelector(".tl-route-choice-all");
-    const label = row.querySelector("span");
-    const status = document.querySelector("#statusSelect");
-    const one = document.querySelector('.tl-route-choice[data-route-id="BRT_01"] .tj-route-code');
-    const info = document.querySelector("#tlDockAbout").getBoundingClientRect();
-    const icon = document.querySelector("#tlDockAbout svg").getBoundingClientRect();
+  await page.locator("#basemapButton").click();
+  await page.locator("#tlStopInfoMode").selectOption("panel");
+  const slider = page.getByRole("slider", { name: "Kejelasan peta", exact: true });
+  const opacity = await slider.evaluate(input => {
+    const track = input.getBoundingClientRect();
+    const label = input.labels[0].getBoundingClientRect();
+    const value = document.getElementById("basemapOpacityValue").getBoundingClientRect();
+    const [start, end] = [...document.querySelectorAll(".basemap-opacity-limits span")].map(el => el.getBoundingClientRect());
     return {
-      text: label.textContent.trim(),
-      lineWrap: getComputedStyle(label).whiteSpace,
-      rowHeight: row.getBoundingClientRect().height,
-      statusHeight: status.getBoundingClientRect().height,
-      statusLineHeight: getComputedStyle(status).lineHeight,
-      statusPaddingTop: getComputedStyle(status).paddingTop,
-      digitFont: parseFloat(getComputedStyle(one).fontSize),
-      digitColor: getComputedStyle(one).color,
-      iconCenter: [icon.left+icon.width/2-info.left-info.width/2,icon.top+icon.height/2-info.top-info.height/2],
-      panelWidth: document.querySelector("#filterPanel").getBoundingClientRect().width,
-      mapTransform: getComputedStyle(document.querySelector("#map")).transform
+      left: Math.abs(track.left - start.left), right: Math.abs(track.right - end.right),
+      labelAbove: label.bottom <= track.top && value.bottom <= track.top,
+      labelsBelow: start.top >= track.bottom && end.top >= track.bottom,
+      textAligns: Math.abs(label.left - track.left) <= 1 && Math.abs(value.right - track.right) <= 1
     };
   });
-  assert.match(x.text, /Semua.*Koridor/i);
-  assert.equal(x.lineWrap, "nowrap");
-  assert.ok(x.rowHeight <= 36, "all-routes row stays one line");
-  assert.equal(x.statusHeight, 32, "all native status values share 32px control height");
-  assert.equal(x.statusPaddingTop, "0px");
-  assert.ok(x.digitFont >= 11, "white TJ digits remain readable");
-  assert.equal(x.digitColor, "rgb(255, 255, 255)");
-  assert.ok(x.iconCenter.every(n => Math.abs(n) < 1), "info glyph is centered");
-  assert.equal(x.panelWidth, 250);
-  assert.equal(x.mapTransform, "none");
-  assert.deepEqual(errors, []);
-});
-test("D5.4.1: opacity endpoints aligned, station action buttons compact", async t => {
-  const { page, context, errors } = await openLayout(browser, 1536, 900);
-  t.after(() => context.close());
-  // The full maps/source controls are hosted in Detail only in panel mode.
-  await page.evaluate(() => {
-    const mode = document.querySelector("#tlStopInfoMode");
-    mode.value = "panel";
-    mode.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  assert.ok(opacity.left <= 1 && opacity.right <= 1, "opacity limits align to both track ends");
+  assert.ok(opacity.labelAbove && opacity.labelsBelow && opacity.textAligns);
+  await slider.press("Home");
+  await slider.press("ArrowRight");
+  assert.equal(await slider.getAttribute("aria-valuetext"), "1%");
+  assert.equal(await page.evaluate(() => currentBasemap.options.opacity), 0.01);
+  assert.equal(new URL(page.url()).searchParams.get("opacity"), "1");
+  await page.locator("#basemapClose").click();
+
   await page.locator('[data-mode="BRT"]').click();
-  await selectRoute(page,"BRT_12");
+  await selectRoute(page, "BRT_07");
   await page.locator("#tlTabStops").click();
-  await page.locator('#stopList [data-stop-key="BRT176_REG"]').click();
+  await page.locator('#stopList [data-stop-key="BRT099_REG"]').click();
   await page.locator("#tlTabSelected").click();
-  await page.waitForFunction(() =>
-    document.querySelectorAll("#selectedStopInfo .stop-popup-action-cell :is(.stop-popup-maps-link,.stop-source-summary)").length >= 2
-  );
-  const buttonMetrics = await page.evaluate(() => {
-    const buttons = [...document.querySelectorAll("#selectedStopInfo .stop-popup-action-cell :is(.stop-popup-maps-link,.stop-source-summary)")];
-    return buttons.map(node=>({height:node.getBoundingClientRect().height, width:node.getBoundingClientRect().width, text:node.textContent.trim().replace(/\s+/g," "), whiteSpace:getComputedStyle(node).whiteSpace}));
+  const panel = page.locator("#tlDetailPanel");
+  const actions = panel.locator("#selectedStopInfo .stop-popup-action-row");
+  const maps = actions.locator(".stop-popup-maps-link");
+  const source = actions.locator(".stop-source-summary");
+  await source.waitFor();
+  assert.equal((await panel.boundingBox()).width, 256);
+  assert.match(await panel.locator("#selectedStopInfo").innerText(), /Kampung Melayu/);
+  const [mapsBox, sourceBox] = await Promise.all([maps.boundingBox(), source.boundingBox()]);
+  assert.ok([mapsBox.height, sourceBox.height].every(h => h >= 32 && h <= 34));
+  assert.equal(mapsBox.y, sourceBox.y, "actions occupy a single row");
+  assert.ok(sourceBox.x - mapsBox.x - mapsBox.width >= 6, "actions keep a gap");
+  for (const action of [maps, source]) {
+    assert.ok(await action.evaluate(el => el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace === "nowrap"));
+    await action.click({ trial: true });
+  }
+  const sourceText = source.locator(".stop-source-type");
+  assert.equal(await sourceText.innerText(), "Sumber Data");
+  assert.ok(await sourceText.evaluate(el => {
+    const label = document.createRange();
+    label.selectNodeContents(el);
+    return new Set([...label.getClientRects()].map(rect => rect.top)).size === 1 && el.scrollWidth <= el.clientWidth;
+  }), "the visible source text fits on one line");
+  assert.match(await maps.getAttribute("href"), /^https:\/\/(www\.)?google\.com\/maps/);
+  await source.press("Enter");
+  await panel.locator(".stop-source-body").waitFor();
+  await page.waitForFunction(() => document.querySelector("#selectedStopInfo .stop-source-summary").getAttribute("aria-expanded") === "true");
+  assert.equal((await source.boundingBox()).y, (await maps.boundingBox()).y, "opening the disclosure keeps both actions on one row");
+  await source.press("Enter");
+  const digits = await panel.locator("#selectedStopInfo .tj-route-code").evaluateAll(nodes => nodes.map(node => ({
+    color: getComputedStyle(node).color, size: parseFloat(getComputedStyle(node).fontSize)
+  })));
+  assert.ok(digits.length && digits.every(digit => digit.color === "rgb(255, 255, 255)" && digit.size >= 10));
+
+  await page.locator("#tlLegendToggle").click();
+  const chrome = await page.evaluate(() => {
+    const legend = document.getElementById("rightInfoPanel");
+    const body = legend.querySelector(".right-info-body");
+    const rect = selector => document.querySelector(selector).getBoundingClientRect();
+    const box = legend.getBoundingClientRect();
+    body.scrollTop = 20;
+    return {
+      legendTop: box.top - rect("#map").top, zoomBottom: rect("#map").bottom - rect("#lowerRightNavStack").bottom,
+      railGap: rect(".tl-map-actions").left - box.right, scrolled: body.scrollHeight <= body.clientHeight || body.scrollTop > 0
+    };
   });
-  assert.ok(buttonMetrics.length >= 2, "both map and source actions are present");
-  assert.ok(buttonMetrics.every(x=>x.height<=36 && x.whiteSpace==="nowrap"),"both actions are compact single line");
-  await page.locator("#basemapButton").click();
-  const opacity=await page.evaluate(() => {
-    const label=document.querySelector('label[for="basemapOpacity"]').textContent;
-    const row=document.querySelector(".basemap-opacity-row");
-    const slider=document.querySelector("#basemapOpacity").getBoundingClientRect();
-    const limits=[...document.querySelectorAll(".basemap-opacity-limits span")].map(x=>x.getBoundingClientRect());
-    const range=getComputedStyle(row).gridTemplateColumns;
-    return {label,delta0:Math.abs(slider.left-limits[0].left),delta100:Math.abs(slider.right-limits[1].right),cols:range};
-  });
-  assert.equal(opacity.label,"Kejelasan peta");
-  assert.ok(opacity.delta0<15 && opacity.delta100<15,"0% / 100% align to the slider ends");
+  assert.equal(chrome.legendTop, 38, "desktop legend is 16px above the compact baseline");
+  assert.equal(chrome.zoomBottom, 11, "desktop zoom is 14px below the compact baseline");
+  assert.ok(chrome.railGap >= 8 && chrome.scrolled, "legend clears map controls and scrolls when needed");
+  await page.locator("#mobileInfoClose").click();
+  await page.locator("#zoomInButton").click({ trial: true });
   assert.deepEqual(errors, []);
 });
-test("D5.4.1: mobile maintains full map, unchanged click targets and moved legend",async t=>{
-  const {page,context,errors}=await openLayout(browser,390,844);
-  t.after(()=>context.close());
-  await page.click("#mobileBottomRouteButton");
-  const x=await page.evaluate(()=>({
-    map:document.querySelector("#map").getBoundingClientRect().width,
-    legendBottom:getComputedStyle(document.querySelector("#rightInfoPanel")).bottom,
-    zoomBottom:getComputedStyle(document.querySelector("#lowerRightNavStack")).bottom,
-    statusHeight:document.querySelector("#statusSelect").getBoundingClientRect().height
-  }));
-  assert.equal(x.map,390);
-  assert.equal(x.legendBottom,"24px");
-  assert.equal(x.zoomBottom,"78px");
-  assert.ok(x.statusHeight>=39 && x.statusHeight<=41,"mobile status selector remains 40px when sheet is open");
-  assert.deepEqual(errors,[]);
+
+test("D5.4.1: mobile dock, zoom and Detail sheet avoid overlap", async t => {
+  const { page, context, errors } = await openLayout(browser, 390, 844);
+  t.after(() => context.close());
+  const zoom = page.locator("#lowerRightNavStack");
+  assert.equal((await page.locator("#map").boundingBox()).width, 390);
+  assert.equal(await zoom.evaluate(el => getComputedStyle(el).bottom), "14px");
+  await page.locator("#zoomInButton").click({ trial: true });
+  const dock = await page.locator("#bottomToolbar").boundingBox();
+  const nav = await zoom.boundingBox();
+  assert.ok(nav.y + nav.height <= dock.y - 12);
+
+  await page.locator("#mobileBottomRouteButton").click();
+  assert.equal((await page.locator("#statusSelect").boundingBox()).height, 40);
+  await page.locator('[data-mode="BRT"]').click();
+  await selectRoute(page, "BRT_07");
+  await page.locator("#tlTabStops").click();
+  const stop = page.locator('#stopList [data-stop-key="BRT099_REG"]');
+  await stop.waitFor();
+  const sheet = await page.locator("#tlDetailPanel").boundingBox();
+  const aboveSheet = await zoom.boundingBox();
+  assert.ok(aboveSheet.y + aboveSheet.height < sheet.y, "zoom retains the offset above mobile Detail");
+  await stop.click();
+  await page.locator(".leaflet-popup .stop-popup-ui").waitFor();
+  assert.equal(await zoom.evaluate(el => getComputedStyle(el).bottom), "82px");
+  await page.locator("#zoomInButton").click({ trial: true });
+  assert.deepEqual(errors, []);
 });

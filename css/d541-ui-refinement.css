@@ -14,10 +14,7 @@
   }
   body.tl-app .tl-network .tl-route-choice-all > span {
     display: block;
-    min-width: 0;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   body.tl-app .tl-network .tl-route-choice-all > span strong {
     white-space: nowrap;
@@ -25,6 +22,7 @@
     word-break: normal;
     font-size: 11px;
   }
+  body.tl-app .tl-network .tl-route-choice-all::after { justify-self: end; }
   /* 2, 5. Restore legible white BRT digits with 1- and 2-digit sizes. */
   body.tl-app .tl-network .tl-route-choice-badge .brt-route-badge {
     width: 21px;
@@ -32,26 +30,16 @@
     min-width: 21px;
     min-height: 21px;
   }
-  body.tl-app .tl-network .brt-route-badge .tj-route-code {
-    font-size: 11.5px;
-    font-size: clamp(11px, 56cqi, 14px);
-    font-weight: 700;
-    color: #fff;
-    line-height: 1;
-  }
-  body.tl-app .tl-network .brt-route-badge .tj-route-code.is-long {
-    font-size: 10px;
-    font-size: clamp(9px, 48cqi, 12px);
-  }
-  body.tl-app .tl-detail-panel .brt-route-badge .tj-route-code {
+  body.tl-app :is(.tl-network, .tl-detail-panel) .tj-route-code {
+    font-size: 11px;
     font-size: clamp(11px, 54cqi, 14px);
-    color: #fff;
   }
-  body.tl-app .tl-detail-panel .brt-route-badge .tj-route-code.is-long {
-    font-size: clamp(9px, 44cqi, 12px);
+  body.tl-app :is(.tl-network, .tl-detail-panel) .tj-route-code.is-long {
+    font-size: 10px;
+    font-size: clamp(10px, 46cqi, 12px);
   }
   /* 3. The native status select needs a predictable text box. */
-  body.tl-app .tl-network .form-select {
+  body.tl-app .tl-network #statusSelect {
     box-sizing: border-box;
     height: 32px;
     min-height: 32px;
@@ -83,12 +71,13 @@
   /* 7. Detail panel links should never dominate the station information. */
   body.tl-app #selectedStopInfo .stop-popup-ui .stop-popup-action-row {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     align-items: start;
-    gap: 8px;
+    gap: 6px;
   }
   body.tl-app #selectedStopInfo .stop-popup-ui .stop-popup-action-cell {
     min-width: 0;
+    grid-column: auto;
   }
   body.tl-app #selectedStopInfo .stop-popup-ui .stop-popup-action-cell :is(.stop-popup-maps-link, .stop-source-summary) {
     box-sizing: border-box;
@@ -96,32 +85,40 @@
     width: 100%;
     min-height: 34px;
     height: 34px;
-    padding: 5px 6px;
+    padding: 5px 3px;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    font-size: 10px;
+    gap: 3px;
+    font-size: 11px;
     line-height: 1.2;
     white-space: nowrap;
   }
   body.tl-app #selectedStopInfo .stop-popup-ui .stop-popup-action-cell :is(.stop-popup-external-link-icon, .stop-source-summary-icon) {
-    flex: 0 0 14px;
-    width: 14px;
-    height: 14px;
+    flex: 0 0 12px;
+    width: 12px;
+    height: 12px;
   }
   body.tl-app #selectedStopInfo .stop-popup-ui .stop-popup-action-cell .stop-source-summary-copy {
     min-width: 0;
     white-space: nowrap;
   }
+  body.tl-app #selectedStopInfo .stop-popup-ui .stop-popup-action-cell .stop-source-type {
+    font-size: inherit;
+    line-height: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+  }
   body.tl-app #selectedStopInfo .stop-popup-ui .stop-popup-action-cell .stop-source-chevron {
-    flex: 0 0 8px;
+    flex: 0 0 6px;
     font-size: 10px;
   }
-  /* 8, 9. Minor position adjustments, not a map or marker transform. */
-  body.tl-app .tl-legend { top: 48px; }
+  /* 8, 9. Offset the controls from their compact layout positions. */
+  body.tl-app .tl-legend { top: calc(var(--tl-inset) + var(--tl-control) - 8px); }
   body.tl-app .tl-map-navigation { bottom: 11px; }
+  body.tl-app .tl-basemap #tlStopInfoMode { padding-inline: 10px 27px; }
 }
 
 /* 6. Full-width opacity slider with true endpoint labels. Both desktop
@@ -164,15 +161,10 @@ body.tl-app #basemapPanel .basemap-opacity-limits {
   font-variant-numeric: tabular-nums;
 }
 
-/* 8, 9. Mobile legend and zoom controls move modestly without changing
-   the sheet heights, map viewport, or large touch target sizing. */
-@media (max-width: 767px) {
-  body.tl-app .tl-legend { bottom: 24px; }
-  body.tl-app .tl-map-navigation { bottom: 78px; }
-  body.tl-app.tl-stop-popup-open:not(.tl-popup-shelved) .tl-map-navigation {
+/* The detail sheet and short-viewport layouts already provide their own offsets. */
+@media (max-width: 767px) and (min-height: 560px) {
+  body.tl-app:not(.tl-detail-open, .tl-short-viewport, .tl-short-landscape) .tl-map-navigation { bottom: 14px; }
+  body.tl-app.tl-stop-popup-open:not(.tl-popup-shelved, .tl-short-viewport, .tl-short-landscape) .tl-map-navigation {
     bottom: 82px;
   }
-  /* Respect constrained landscape and expanded Detail-panel overrides. */
-  body.tl-app.tl-short-viewport .tl-map-navigation,
-  body.tl-app.tl-short-landscape .tl-map-navigation { bottom: 12px; }
 }

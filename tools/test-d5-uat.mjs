@@ -82,7 +82,7 @@ test("D5 UAT desktop: onboarding, network search, presentation, transfer, contro
     await page.locator("#basemapButton").click();
     await page.locator('[data-basemap="osm"]').click();
     assert.equal(new URL(page.url()).searchParams.get("basemap"), "osm");
-    const slider = page.getByRole("slider", { name: "Kejelasan peta dasar" });
+    const slider = page.getByRole("slider", { name: "Kejelasan peta", exact: true });
     await slider.press("End");
     await slider.press("ArrowLeft");
     assert.equal(await slider.getAttribute("aria-valuetext"), "99%");

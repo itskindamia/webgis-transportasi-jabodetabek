@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { chromium } from "playwright";
+import { acceptWelcome, waitForCamera, waitForStation, stationUrl } from "./d5-browser.mjs";
+import { selectRoute } from "./layout-browser.mjs";
+
+const output = process.env.D541_CAPTURE_OUTPUT || "artifacts/d541";
+const base = process.env.D541_CAPTURE_URL || "http://127.0.0.1:5173/";
+const sizes = [[1536, 900], [1440, 900], [1280, 720], [1100, 800], [390, 844]];
+const penjaringan = { mode: "BRT", route: "BRT_12", stop: "BRT176", key: "BRT176_REG" };
+await mkdir(output, { recursive: true });
+
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
+try {
+  for (const [width, height] of sizes) {
+    const mobile = width < 768;
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: mobile });
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      const capture = async (name, zoomAtStop = false) => {
+        await waitForCamera(page, { realTiles: true, zoomAtStop });
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        await page.screenshot({ path: join(output, `${width}x${height}-${name}.png`), animations: "disabled" });
+      };
+      const openNetwork = async () => {
+        if (mobile && !await page.locator("#statusSelect").isVisible()) {
+          await page.locator("#mobileBottomRouteButton").click();
+        }
+      };
+      const mode = name => page.locator(`#tlModeChoices [data-mode="${name}"]`).click();
+
+      assert.ok((await page.goto(base))?.ok());
+      await acceptWelcome(page);
+      if (mobile) await capture("peta-zoom");
+      await openNetwork();
+      await mode("MRT");
+      await page.locator("#statusSelect").selectOption("Construction");
+      await capture("status-dalam-pembangunan");
+      await page.locator("#statusSelect").selectOption("Existing");
+      await mode("BRT");
+      if (!mobile) await page.locator("#tlDockAbout").hover();
+      await capture("sidebar-brt");
+      await selectRoute(page, "BRT_07");
+      await waitForCamera(page);
+
+      if (!mobile) {
+        await page.locator("#basemapButton").click();
+        await page.locator("#tlStopInfoMode").selectOption("panel");
+        await page.locator("#basemapClose").click();
+      }
+      await page.locator("#tlTabStops").click();
+      await page.locator('#stopList [data-stop-key="BRT099_REG"]').click();
+      if (mobile) {
+        await page.locator(".leaflet-popup .stop-popup-ui").waitFor();
+        await page.waitForFunction(() => document.body.classList.contains("tl-stop-popup-open"));
+        await page.locator("#tlMobileDetails").click();
+      }
+      await page.locator("#tlTabSelected").click();
+      assert.match(await page.locator("#selectedStopInfo").innerText(), /Kampung Melayu/);
+      await capture("detail-kampung-melayu", true);
+      if (mobile) await page.locator("#tlDetailClose").click();
+      await page.locator(mobile ? "#infoButton" : "#tlLegendToggle").click();
+      await capture("legenda");
+      await page.locator("#mobileInfoClose").click();
+      await page.locator("#basemapButton").click();
+      await page.locator("#basemapOpacity").fill("75");
+      assert.equal(await page.locator("#basemapOpacityValue").innerText(), "75%");
+      await capture("peta-dasar");
+      await page.locator("#basemapClose").click();
+
+      if (!mobile) {
+        // Each click uses the normal desktop list and real transport fixtures.
+        await mode("MRT");
+        await selectRoute(page, "MRT_NS");
+        if (width === 1440) await capture("perpindahan-mrt");
+        await mode("LRT");
+        await selectRoute(page, "LRT_JB_BK");
+        if (width === 1440) await capture("perpindahan-lrt");
+        await mode("KRL");
+        await selectRoute(page, "KRL_BO");
+        if (width === 1440) await capture("perpindahan-krl");
+      }
+      // The permalink also exercises the one-way symbol with the real route.
+      await page.evaluate(() => localStorage.removeItem("webgis.stopInfoMode"));
+      assert.ok((await page.goto(stationUrl(base, penjaringan)))?.ok());
+      await acceptWelcome(page);
+      await waitForStation(page, penjaringan, { realTiles: true });
+      await capture("penjaringan-koridor-12");
+      assert.deepEqual(errors, []);
+    } finally {
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
