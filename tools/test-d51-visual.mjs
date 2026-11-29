@@ -5,6 +5,8 @@ import { openLayout, selectRoute } from "./layout-browser.mjs";
 
 const exe = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 const launch = () => chromium.launch({ headless: true, ...(exe ? { executablePath: exe } : {}) });
+const waitForStops = (page, route) => page.waitForFunction(id => currentSelectedRouteId === id &&
+  activeStopLayerCacheKey === getStopLayerCacheKey(id) && stopMarkerByKey.size > 0, route);
 
 test("D5.21 BRT route code stays white in route list and multi-corridor transfer badges", async t => {
   const browser = await launch();
@@ -78,6 +80,7 @@ test("D5.24 reused route layers preserve correct geometry, stops, and click targ
   await page.evaluate(() => { window.__d51FirstRouteLayer = routeLayer; });
   await selectRoute(page, "BRT_06");
   await selectRoute(page, "BRT_01");
+  await waitForStops(page, "BRT_01");
   const result = await page.evaluate(() => ({
     reused: routeLayer === window.__d51FirstRouteLayer,
     active: currentSelectedRouteId,
@@ -146,6 +149,7 @@ test("D5.24 Popup markup is lazy but still available to both Popup and Panel", a
     };
   });
   await selectRoute(page, "BRT_01");
+  await waitForStops(page, "BRT_01");
   const before = await page.evaluate(() => {
     const layers = stopLayer.getLayers();
     return {

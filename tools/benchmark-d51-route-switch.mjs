@@ -8,7 +8,10 @@ import { openLayout, selectRoute } from "./layout-browser.mjs";
 
 const url = process.env.D51_BENCH_URL;
 const viewport = { width: 1440, height: 900 };
-const iterations = 10;
+const iterations = Number(process.env.D51_BENCH_ITERATIONS || 10);
+const coldTrials = Number(process.env.D51_BENCH_COLD_TRIALS || 1);
+assert.ok(Number.isInteger(iterations) && iterations > 0, "benchmark iterations must be a positive integer");
+assert.ok(Number.isInteger(coldTrials) && coldTrials > 0, "cold trial count must be a positive integer");
 const scenarios = [
   ["BRT", ["BRT_01", "BRT_06", "BRT_09"]],
   ["KRL", ["KRL_TA", "KRL_CK", "KRL_BO"]],
@@ -41,18 +44,39 @@ async function installProbes(page) {
     document.addEventListener("click", event => {
       const button = event.target.closest("#tlRouteList button[data-route-id]");
       if (!event.isTrusted || !button || button.dataset.routeId !== probe.expectedRoute) return;
-      probe.sample = {
+      const sample = probe.sample = {
         route: button.dataset.routeId,
         inputAt: event.timeStamp,
         cameraBefore: { center: map.getCenter(), zoom: map.getZoom() },
+        stopCacheHit: typeof stopLayerCache === "undefined" ? null :
+          stopLayerCache.has(getStopLayerCacheKey(button.dataset.routeId)),
         phases: {}
       };
+      // Sample after a rendering opportunity. Arm this from input capture so
+      // deferred app callbacks cannot push our first-frame probe back a frame.
+      requestAnimationFrame(function readFrame() {
+        setTimeout(() => {
+          if (probe.sample !== sample) return;
+          const active = document.querySelector('#tlRouteList button[aria-current="true"]');
+          const routeDrawn = active?.dataset.routeId === sample.route && currentSelectedRouteId === sample.route &&
+            routeLayer?.getLayers().length > 0;
+          if (routeDrawn) sample.visualFrameMs ??= performance.now() - sample.inputAt;
+          if (routeDrawn && Object.hasOwn(sample.phases, "drawStops") && Object.hasOwn(sample.phases, "renderStopList") &&
+              stopMarkerByKey.size && document.getElementById("stopList").childElementCount &&
+              !document.getElementById("tlDetailPanel").inert) {
+            sample.interactiveReadyMs = performance.now() - sample.inputAt;
+          } else {
+            requestAnimationFrame(readFrame);
+          }
+        }, 0);
+      });
     }, true);
     map.on("move zoomanim", event => {
       const sample = probe.sample;
       if (!sample || sample.cameraRequestMs === undefined || sample.cameraMotionMs !== undefined) return;
       const { center, zoom } = event.type === "zoomanim" ? event : { center: map.getCenter(), zoom: map.getZoom() };
-      if (zoom !== sample.cameraBefore.zoom || !center.equals(sample.cameraBefore.center)) {
+      const start = sample.cameraBefore;
+      if (Math.abs(zoom - start.zoom) >= 0.005 || map.project(center, start.zoom).distanceTo(map.project(start.center, start.zoom)) >= 1) {
         sample.cameraMotionMs = performance.now() - sample.inputAt;
       }
     });
@@ -65,11 +89,15 @@ async function installProbes(page) {
         if (name === "fitRouteToScreen" && sample?.clickToHandlerMs !== undefined) {
           sample.cameraRequestMs ??= start - sample.inputAt;
         }
-        if (!sample?.handling) return original.apply(this, args);
+        if (sample?.clickToHandlerMs === undefined || (sample.interactiveReadyMs !== undefined && name !== "renderRouteInfo")) {
+          return original.apply(this, args);
+        }
         try {
           return original.apply(this, args);
         } finally {
-          sample.phases[name] = (sample.phases[name] ?? 0) + performance.now() - start;
+          const end = performance.now();
+          sample.phases[name] = (sample.phases[name] ?? 0) + end - start;
+          if (name === "renderRouteInfo") sample.summaryReadyMs = end - sample.inputAt;
         }
       };
     }
@@ -79,25 +107,10 @@ async function installProbes(page) {
       if (sample?.route !== route) return showRoute.call(this, route, ...args);
       const start = performance.now();
       sample.clickToHandlerMs = start - sample.inputAt;
-      sample.handling = true;
       try {
         return showRoute.call(this, route, ...args);
       } finally {
         sample.handlerMs = performance.now() - start;
-        sample.handling = false;
-        // The second RAF follows one rendering opportunity for Leaflet and the UI.
-        requestAnimationFrame(() => requestAnimationFrame(function readFrame() {
-          sample.visualFrameMs ??= performance.now() - sample.inputAt;
-          const active = document.querySelector('#tlRouteList button[aria-current="true"]');
-          const stopList = document.getElementById("stopList");
-          if (active?.dataset.routeId !== route || currentSelectedRouteId !== route ||
-              !routeLayer?.getLayers().length || !stopMarkerByKey.size || !stopList.childElementCount ||
-              document.getElementById("tlDetailPanel").inert) {
-            requestAnimationFrame(readFrame);
-            return;
-          }
-          sample.interactiveReadyMs = performance.now() - sample.inputAt;
-        }));
       }
     };
   }, phases);
@@ -110,16 +123,17 @@ async function measureRoute(page, mode, route) {
     if (d51Benchmark.longTasks) d51Benchmark.longTasks.length = 0;
   }, route);
   await selectRoute(page, route);
-  await page.waitForFunction(() => d51Benchmark.sample?.interactiveReadyMs > 0);
+  await page.waitForFunction(() => d51Benchmark.sample?.interactiveReadyMs > 0 && d51Benchmark.sample?.summaryReadyMs > 0);
   await waitForCamera(page);
   const sample = await page.evaluate(() => {
-    const { inputAt, handling, cameraBefore, ...sample } = d51Benchmark.sample;
+    const { inputAt, cameraBefore, ...sample } = d51Benchmark.sample;
     d51Benchmark.expectedRoute = null;
     d51Benchmark.sample = null;
     const tasks = d51Benchmark.longTasks?.filter(task =>
       task.startTime < inputAt + sample.interactiveReadyMs && task.startTime + task.duration > inputAt);
     return {
       ...sample,
+      stopRenderingMs: sample.phases.renderStopList + sample.phases.drawStops,
       longTaskCount: tasks?.length ?? null,
       longTaskMs: tasks?.reduce((total, task) => total + task.duration, 0) ?? null,
       routePaths: routeLayer.getLayers().length,
@@ -136,19 +150,21 @@ async function measureRoute(page, mode, route) {
   return { mode, ...sample };
 }
 
+async function chooseMode(page, mode) {
+  await page.locator(`#tlModeChoices [data-mode="${mode}"]`).click();
+  await waitForCamera(page);
+}
+
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
 const browserVersion = browser.version();
 const samples = [];
+const cold = [];
 const crossMode = [];
 try {
   const { page, context, errors } = await openBenchmark(browser);
   await installProbes(page);
-  const chooseMode = async mode => {
-    await page.locator(`#tlModeChoices [data-mode="${mode}"]`).click();
-    await waitForCamera(page);
-  };
   for (const [mode, routes] of scenarios) {
-    await chooseMode(mode);
+    await chooseMode(page, mode);
     for (let loop = 0; loop <= iterations; loop++) {
       for (const route of routes) {
         if (await page.locator("#routeSelect").inputValue() === route) {
@@ -158,16 +174,29 @@ try {
         }
         const sample = await measureRoute(page, mode, route);
         if (loop > 0) samples.push(sample);
+        else if (coldTrials === 1) cold.push(sample);
       }
     }
   }
   for (let index = 0; index < 12; index++) {
     const [mode, routes] = scenarios[index % scenarios.length];
-    await chooseMode(mode);
+    await chooseMode(page, mode);
     crossMode.push(await measureRoute(page, mode, routes[Math.floor(index / scenarios.length) % routes.length]));
   }
   assert.deepEqual(errors, []);
   await context.close();
+  if (coldTrials > 1) {
+    for (let trial = 0; trial < coldTrials; trial++) {
+      const session = await openBenchmark(browser);
+      await installProbes(session.page);
+      for (const [mode, routes] of scenarios) {
+        await chooseMode(session.page, mode);
+        for (const route of routes) cold.push(await measureRoute(session.page, mode, route));
+      }
+      assert.deepEqual(session.errors, []);
+      await session.context.close();
+    }
+  }
 } finally {
   await browser.close();
 }
@@ -183,7 +212,7 @@ function summarize(values) {
 
 function summarizeRoutes(records) {
   const metrics = ["clickToHandlerMs", "handlerMs", "cameraRequestMs", "cameraMotionMs", "visualFrameMs",
-    "interactiveReadyMs", "longTaskCount", "longTaskMs"];
+    "interactiveReadyMs", "summaryReadyMs", "stopRenderingMs", "longTaskCount", "longTaskMs"];
   return Object.fromEntries([
     ...metrics.map(metric => [metric, summarize(records.map(sample => sample[metric]))]),
     ...phases.map(phase => [phase, summarize(records.map(sample => sample.phases[phase]))])
@@ -198,14 +227,15 @@ console.log(JSON.stringify({
     availableParallelism: availableParallelism(), viewport },
   methodology: {
     input: "Trusted clicks on the desktop route list. Cross-mode timing starts at the route click after the mode filter has settled.",
-    visualFrame: "Second requestAnimationFrame after the handler, a proxy for a browser rendering opportunity.",
-    camera: "First Leaflet move or zoomanim with a changed center or zoom after fit is requested.",
+    visualFrame: "First post-frame task with the selected route geometry and sidebar highlight, a proxy for visible paint.",
+    camera: "First Leaflet move or zoomanim after a fit request with at least 1px of pan or 0.005 zoom-level change.",
     cache: url ? "Warm repeated routes with real production tiles and assets." : "Warm repeated routes with deterministic tile and font fixtures.",
-    samplesPerRoute: iterations,
-    warmupPerRoute: 1
+    warmSamplesPerRoute: iterations,
+    coldSamplesPerRoute: coldTrials
   },
-  summary: Object.fromEntries([...groups, ["ALL", samples], ["CROSS_MODE", crossMode]]
+  summary: Object.fromEntries([...groups, ["ALL", samples], ["COLD", cold], ["CROSS_MODE", crossMode]]
     .map(([group, records]) => [group, summarizeRoutes(records)])),
   samples,
+  cold,
   crossMode
 }, null, 2));
