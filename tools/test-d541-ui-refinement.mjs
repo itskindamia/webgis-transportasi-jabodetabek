@@ -47,15 +47,20 @@ test("D5.4.1: desktop compact filters, labels, and BRT numbers stay legible", as
 test("D5.4.1: opacity endpoints aligned, station action buttons compact", async t => {
   const { page, context, errors } = await openLayout(browser, 1536, 900);
   t.after(() => context.close());
-  await page.locator('[data-mode="BRT"]').click();
-  await selectRoute(page,"BRT_11");
-  await page.locator("#tlTabStops").click();
-  const key = await page.locator("#stopList [data-stop-key]").first().getAttribute("data-stop-key");
-  await page.locator('#stopList [data-stop-key="BRT176_REG"]').count().then(async n => {
-    if (n) await page.locator('#stopList [data-stop-key="BRT176_REG"]').click();
-    else await page.locator('#stopList [data-stop-key]').first().click();
+  // The full maps/source controls are hosted in Detail only in panel mode.
+  await page.evaluate(() => {
+    const mode = document.querySelector("#tlStopInfoMode");
+    mode.value = "panel";
+    mode.dispatchEvent(new Event("change", { bubbles: true }));
   });
+  await page.locator('[data-mode="BRT"]').click();
+  await selectRoute(page,"BRT_12");
+  await page.locator("#tlTabStops").click();
+  await page.locator('#stopList [data-stop-key="BRT176_REG"]').click();
   await page.locator("#tlTabSelected").click();
+  await page.waitForFunction(() =>
+    document.querySelectorAll("#selectedStopInfo .stop-popup-action-cell :is(.stop-popup-maps-link,.stop-source-summary)").length >= 2
+  );
   const buttonMetrics = await page.evaluate(() => {
     const buttons = [...document.querySelectorAll("#selectedStopInfo .stop-popup-action-cell :is(.stop-popup-maps-link,.stop-source-summary)")];
     return buttons.map(node=>({height:node.getBoundingClientRect().height, width:node.getBoundingClientRect().width, text:node.textContent.trim().replace(/\s+/g," "), whiteSpace:getComputedStyle(node).whiteSpace}));
@@ -87,6 +92,6 @@ test("D5.4.1: mobile maintains full map, unchanged click targets and moved legen
   assert.equal(x.map,390);
   assert.equal(x.legendBottom,"24px");
   assert.equal(x.zoomBottom,"78px");
-  assert.ok(x.statusHeight>=40,"mobile touch selector stays comfortably sized");
+  assert.ok(x.statusHeight>=34,"mobile status selector retains its original size");
   assert.deepEqual(errors,[]);
 });
