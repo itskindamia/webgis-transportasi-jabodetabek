@@ -173,6 +173,53 @@
     }
   }
 
+  // D5.12 — Let the native <details> remain the accessible trigger, while
+  // rendering its original source body in the browser top layer. Leaflet
+  // clips all children of its popup scroll surface; that is what caused
+  // the clipped fragment below Integrasi in previous mobile screenshots.
+  function configureMobileSourcePopover(root) {
+    const details = root?.querySelector(".stop-source-card");
+    const content = details?.querySelector(".stop-source-body");
+    const trigger = details?.querySelector(".stop-source-summary");
+    if (!details || !content || !trigger) return;
+    const mobile = matchMedia("(max-width: 767px)").matches;
+    if (!mobile) {
+      if (content.matches(":popover-open")) content.hidePopover();
+      details.open = false;
+      content.removeAttribute("popover");
+      return;
+    }
+    if (!("showPopover" in content)) return;
+    content.setAttribute("popover", "manual");
+    if (details.dataset.mobileSourceBound === "yes") return;
+    details.dataset.mobileSourceBound = "yes";
+    const position = () => {
+      const rect = trigger.getBoundingClientRect();
+      const width = Math.min(270, innerWidth - 32);
+      const left = Math.max(12, Math.min(innerWidth - width - 12, rect.right - width));
+      const below = rect.bottom + 5;
+      const top = Math.min(below, innerHeight - Math.min(270, innerHeight * .42) - 12);
+      content.style.left = left + "px";
+      content.style.top = Math.max(8, top) + "px";
+    };
+    details.addEventListener("toggle", () => {
+      trigger.setAttribute("aria-expanded", String(details.open));
+      if (!matchMedia("(max-width: 767px)").matches) {
+        if (content.matches(":popover-open")) content.hidePopover();
+        return;
+      }
+      if (details.open) {
+        position();
+        if (!content.matches(":popover-open")) content.showPopover();
+      } else if (content.matches(":popover-open")) {
+        content.hidePopover();
+      }
+    });
+    content.addEventListener("keydown", event => {
+      if (event.key === "Escape") details.open = false;
+    });
+  }
+
   // D5.11 — The same Maps link and native source disclosure move into
   // the upper-right mobile header. No cloned controls or new click handlers.
   // Restoring them on a desktop viewport keeps the original panel layout.
@@ -181,6 +228,7 @@
     const actionRow = root.querySelector(".stop-popup-action-row");
     if (!actionRow) return false;
     const toolbar = root.querySelector(".tl-mobile-popup-header-actions");
+    configureMobileSourcePopover(root);
     if (!matchMedia("(max-width: 767px)").matches) {
       if (!toolbar) return false;
       const panelButton = actionRow.querySelector(".tl-show-stop-in-panel");
@@ -243,6 +291,16 @@
         if (!alreadyEnhanced) popup.update();
       }
     });
+    map.on("popupclose", ({ popup }) => {
+      const content = popup.getElement()?.querySelector(".stop-source-body[popover]");
+      if (content?.matches(":popover-open")) content.hidePopover();
+    });
+    // Close the disclosure on an outside pointer press; its native
+    // details/summary trigger remains keyboard accessible.
+    document.addEventListener("pointerdown", event => {
+      const details = document.querySelector(".leaflet-popup .stop-source-card[open]");
+      if (details && !details.contains(event.target)) details.open = false;
+    }, true);
     matchMedia("(max-width: 767px)").addEventListener("change", () => {
       const popup = map._popup;
       const root = popup?.getElement()?.querySelector(".stop-popup");
