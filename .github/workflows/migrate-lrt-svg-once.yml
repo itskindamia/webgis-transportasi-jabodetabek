@@ -164,12 +164,13 @@ jobs:
           p=Path("tools/test-layout-integration-overlay-d4.mjs"); src=p.read_text(encoding="utf-8")
           start = src.index('      const glyph = getComputedStyle(node, "::after");')
           end = src.index('    })', start)
-          new = '''      const box = node.getBoundingClientRect();
-      return { code: image?.alt, source: image?.getAttribute("src"),
-        loaded: image?.complete && image?.naturalWidth > 0,
-        overlay: getComputedStyle(node, "::after").content,
-        width: box.width, height: box.height };
-'''
+          new = (
+              '      const box = node.getBoundingClientRect();\n'
+              '      return { code: image?.alt, source: image?.getAttribute("src"),\n'
+              '        loaded: image?.complete && image?.naturalWidth > 0,\n'
+              '        overlay: getComputedStyle(node, "::after").content,\n'
+              '        width: box.width, height: box.height };\n'
+          )
           src = src[:start] + new + src[end:]
           old='''  assert.deepEqual(badges.map(x => x.visual), ["CB", "BK"]);'''
           new='''  assert.ok(badges.every(x => x.loaded));
