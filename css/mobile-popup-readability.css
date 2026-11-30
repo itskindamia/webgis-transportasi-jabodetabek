@@ -1,0 +1,82 @@
+/* D5.9 — Mobile readability pass.
+   Preserve the shared popup shell, 308px portrait width, <=400px envelope,
+   single scroll surface and fixed 44px stop navigation. No runtime changes. */
+@media (max-width: 767px) {
+  /* Identity first; secondary metadata stays readable without expanding
+     header margins or introducing an extra information row. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-eyebrow {
+    font-size: 10px;
+    line-height: 1.2;
+    color: #52667a;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-title {
+    font-size: 16px;
+    line-height: 1.23;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-meta-row > * {
+    font-size: 10px;
+    line-height: 1.22;
+    padding: 2px 5px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-label {
+    font-size: 11px;
+    line-height: 1.25;
+    margin-bottom: 3px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-activity-label {
+    font-size: 10px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-activity-value {
+    font-size: 11px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-name {
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+  /* Keep route-switch controls and primary navigation usable with one thumb.
+     The navigation remains outside the single scroll surface. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-direct-routes .stop-popup-route-button {
+    min-height: 44px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-navigation {
+    gap: 5px;
+    padding: 4px 7px;
+    background: #fff;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-button {
+    min-height: 44px;
+    background: #f4f7fb;
+    border: 1px solid #dce5ee;
+    border-radius: 8px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-label {
+    font-size: 10px;
+    line-height: 1.2;
+    color: #52667a;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-name {
+    font-size: 11.5px;
+    line-height: 1.23;
+  }
+  /* Detail sheet: make stop names more scannable while retaining the
+     existing selected route/one-way Transit right-column behavior. */
+  .tl-app #tlDetailPanel .tl-route-content #stopList .stop-list-item {
+    min-height: 44px;
+    padding: 6px 7px;
+  }
+  .tl-app #tlDetailPanel .tl-route-content #stopList .stop-list-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.34;
+  }
+  .tl-app #tlDetailPanel .tl-route-content #stopList .stop-list-item:focus-visible {
+    outline: 2px solid #206bc4;
+    outline-offset: -2px;
+  }
+}
+/* Narrow screens and landscape keep their compact identity footprint. */
+@media (max-width: 359px), (max-width: 767px) and (max-height: 559px) {
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-title {
+    font-size: 15px;
+  }
+}
