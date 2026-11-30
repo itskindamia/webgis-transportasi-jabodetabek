@@ -49,10 +49,7 @@ async function assertServices(page, fixture) {
       operator: button.querySelector(".lrt-service-operator")?.textContent.trim(),
       name: button.querySelector(".lrt-service-name")?.textContent.trim(),
       color: getComputedStyle(card).getPropertyValue("--lrt-line-color").trim(),
-      symbol: image?.alt.trim() || fallback?.textContent.trim() || button.querySelector(".lrt-code-badge__symbol")?.textContent.trim() || button.querySelector(".lrt-line-symbol")?.textContent.trim(),
-      ring: Boolean(badge?.classList.contains("lrt-code-badge")),
-      ringBorderWidth: badge ? parseFloat(getComputedStyle(badge).borderTopWidth) : 0,
-      ringBorderRadius: badge ? getComputedStyle(badge).borderRadius : "",
+      symbol: image?.alt.trim() || fallback?.textContent.trim() || button.querySelector(".lrt-line-symbol")?.textContent.trim(),
       imagePath: image?.getAttribute("src") || "",
       imageLoaded: image ? image.complete && image.naturalWidth > 0 &&
         getComputedStyle(image).display !== "none" : false,
@@ -79,11 +76,12 @@ async function assertServices(page, fixture) {
     assert.equal(item.symbol, source.symbol, "badge maintains the accessible line code");
     assert.ok(item.visualSize?.width > 0 && item.visualSize?.height > 0,
       `visible badge for ${item.id}: ${JSON.stringify(item.visualSize)}`);
-    assert.equal(item.ring, true, `LRT service ${item.id} is a coloured code ring`);
-    assert.equal(item.imagePath, "", `LRT ${item.id} no longer depends on a route image`);
-    assert.ok(item.ringBorderWidth >= 2 && item.ringBorderWidth <= 3);
-    assert.equal(item.ringBorderRadius, "50%");
-    assert.equal(item.fallbackVisible, false);
+    if (source.imagePath) {
+      assert.equal(item.imagePath, source.imagePath);
+      assert.equal(item.imageLoaded, true, `real badge asset loaded for ${item.id}`);
+    } else {
+      assert.equal(item.fallbackVisible, true, `text fallback visible for ${item.id}`);
+    }
   }
   assert.equal(await page.locator(".lrt-popup").getAttribute("data-lrt-operator"), fixture.operator);
 }
@@ -295,6 +293,43 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844], [768, 1024], 
       }
       await page.locator(".lrt-popup .stop-source-summary").click();
       assert.equal(await page.locator(".lrt-popup .stop-source-card").evaluate(el => el.open), true);
+    }
+    assert.deepEqual(errors, []);
+  });
+}
+
+
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  test(`LRT BK/CB badges render colored letter rings without changing line assets at ${width}x${height}`, async t => {
+    const { page, errors } = await app(t, width, height);
+    await chooseLrt(page, "LRT_JB_BK");
+    await selectStation(page, "LRTJB001");
+    const badges = await page.locator(".lrt-popup .lrt-service-button .rail-line-badge-wrap")
+      .evaluateAll(wrappers => wrappers.map(wrap => {
+        const image = wrap.querySelector("img.rail-line-badge-image");
+        const pseudo = getComputedStyle(wrap, "::after");
+        return {
+          code: image?.alt?.trim(),
+          source: image?.getAttribute("src"),
+          loaded: image?.complete && image?.naturalWidth > 0,
+          visibleCode: pseudo.content.replace(/^["']|["']$/g, ""),
+          border: pseudo.borderTopWidth,
+          radius: pseudo.borderRadius,
+          pointerEvents: pseudo.pointerEvents,
+          background: pseudo.backgroundColor,
+          box: { width: wrap.getBoundingClientRect().width, height: wrap.getBoundingClientRect().height }
+        };
+      }));
+    assert.deepEqual(badges.map(b => b.code).sort(), ["BK", "CB"]);
+    for (const badge of badges) {
+      assert.equal(badge.visibleCode, badge.code);
+      assert.equal(badge.loaded, true, "existing LRT image asset remains accessible");
+      assert.ok(badge.source.includes("lrt-jabodebek-"));
+      assert.equal(badge.border, "2.5px");
+      assert.equal(badge.radius, "50%");
+      assert.equal(badge.pointerEvents, "none");
+      assert.equal(badge.background, "rgb(255, 255, 255)");
+      assert.ok(badge.box.width >= 19 && badge.box.height >= 19, "original hit geometry remains");
     }
     assert.deepEqual(errors, []);
   });
