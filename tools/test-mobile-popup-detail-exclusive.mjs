@@ -48,6 +48,34 @@ for (const [width,height] of [[320,568],[390,844],[412,915]]) {
       }));
       assert.equal(before.stop,key);
       assert.equal(await page.locator(".leaflet-popup .stop-popup-ui").isVisible(),true);
+      const layout = await page.locator(".leaflet-popup .stop-popup-ui").evaluate(root => {
+        const header = root.querySelector(".stop-popup-ui-header");
+        const label = header?.querySelector(".stop-popup-eyebrow");
+        const title = header?.querySelector(".stop-popup-title");
+        const nav = root.querySelector(".stop-popup-navigation");
+        const popup = root.closest(".leaflet-popup");
+        const buttons = [...header.querySelectorAll(".tl-mobile-popup-header-actions :is(.stop-popup-maps-link, .stop-source-summary)")];
+        return {
+          popupWidth: popup.getBoundingClientRect().width,
+          rootHeight: root.getBoundingClientRect().height,
+          labelBottom: label?.getBoundingClientRect().bottom,
+          titleTop: title?.getBoundingClientRect().top,
+          titleBottom: title?.getBoundingClientRect().bottom,
+          buttons: buttons.map(el => el.getBoundingClientRect().toJSON()),
+          navHeight: nav?.getBoundingClientRect().height,
+          maxX: document.documentElement.scrollWidth
+        };
+      });
+      assert.ok(layout.popupWidth >= Math.min(340, width - 42) - 1 && layout.popupWidth <= width,
+        "phone popup should occupy available width: " + JSON.stringify(layout));
+      assert.ok(layout.rootHeight <= Math.min(355, height*.58) + 3,
+        "popup must retain a sizeable map viewport: "+JSON.stringify(layout));
+      assert.ok(layout.titleTop >= layout.labelBottom - 1 &&
+        layout.titleTop - layout.labelBottom <= 12,
+        "title should follow label without the previous blank 44px row");
+      assert.ok(layout.buttons.length >= 1 &&
+        layout.buttons.every(r => r.width >= 43.9 && r.height >= 43.9));
+      assert.ok(layout.navHeight >= 44 && layout.maxX <= width+1);
       assert.equal(await page.locator("#tlDetailPanel").isVisible(),false,
         "network Detail must not occupy map space below an open popup");
       assert.equal(await page.locator("#tlMobileDetails").getAttribute("aria-expanded"),"false");
@@ -114,6 +142,11 @@ test("mobile popup utility icons stay tappable and source disclosure stays usabl
   await page.locator(".leaflet-popup .tl-mobile-popup-header-actions .stop-source-summary").click();
   assert.equal(await page.locator(".leaflet-popup .stop-source-card").getAttribute("open"),"");
   assert.equal(await page.locator(".leaflet-popup .stop-source-body").isVisible(),true);
+  assert.equal(await page.locator(".leaflet-popup .stop-source-body").evaluate(el => el.matches(":popover-open")),true,
+    "source metadata must escape the clipped popup body via a top-layer popover");
+  const popover = await page.locator(".leaflet-popup .stop-source-body").boundingBox();
+  assert.ok(popover.x >= 0 && popover.x + popover.width <= 390,
+    "source popover must stay inside the phone screen");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);
 });

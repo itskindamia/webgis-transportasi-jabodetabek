@@ -70,8 +70,8 @@ for (const [width,height] of [[320,568],[360,800],[390,844],[412,915]]) {
             }))
         };
       });
-      assert.ok(state.width <= 309, `width ${state.width} exceeds 308px target`);
-      assert.ok(state.height <= 401, `height ${state.height} exceeds 400px target`);
+      assert.ok(state.width <= Math.min(370,width), `width ${state.width} exceeds mobile viewport target`);
+      assert.ok(state.height <= Math.min(358,height*.58+3), `height ${state.height} exceeds compact mobile target`);
       assert.ok(state.docWidth <= width+1, "page must not overflow horizontally");
       assert.equal(state.header,true);
       assert.equal(state.headerSticky,"sticky");

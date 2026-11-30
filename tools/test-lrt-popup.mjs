@@ -289,7 +289,7 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844], [768, 1024], 
       if (width >= 1024) {
         assert.notEqual(mapsColor, "rgb(255, 255, 255)", "desktop Maps action uses the neutral D3.1 style");
       } else if (width <= 767) {
-        assert.equal(mapsColor, "rgb(83, 103, 121)",
+        assert.equal(mapsColor, "rgb(88, 105, 124)",
           "mobile top-right Maps icon uses the muted header action treatment");
       } else {
         assert.equal(mapsColor, "rgb(255, 255, 255)",

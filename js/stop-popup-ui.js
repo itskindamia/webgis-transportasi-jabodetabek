@@ -173,6 +173,67 @@
     }
   }
 
+  // D5.12 — Let the native <details> remain the accessible trigger, while
+  // rendering its original source body in the browser top layer. Leaflet
+  // clips all children of its popup scroll surface; that is what caused
+  // the clipped fragment below Integrasi in previous mobile screenshots.
+  function configureMobileSourcePopover(root) {
+    const details = root?.querySelector(".stop-source-card");
+    const content = details?.querySelector(".stop-source-body");
+    const trigger = details?.querySelector(".stop-source-summary");
+    if (!details || !content || !trigger) return;
+    const mobile = matchMedia("(max-width: 767px)").matches;
+    if (!mobile) {
+      if (content.matches(":popover-open")) content.hidePopover();
+      details.open = false;
+      content.removeAttribute("popover");
+      trigger.setAttribute("aria-expanded", "false");
+      return;
+    }
+    if (!("showPopover" in content)) return;
+    content.setAttribute("popover", "manual");
+    // A detached template gets serialized. Bind only after Leaflet has
+    // attached the real popup; otherwise listeners are lost on innerHTML.
+    if (!root.isConnected || details.dataset.mobileSourceBound === "yes") return;
+    details.dataset.mobileSourceBound = "yes";
+    const position = () => {
+      const rect = trigger.getBoundingClientRect();
+      const width = Math.min(270, innerWidth - 32);
+      const left = Math.max(12, Math.min(innerWidth - width - 12, rect.right - width));
+      const height = Math.min(270, innerHeight * .42);
+      const top = Math.min(rect.bottom + 6, innerHeight - height - 12);
+      content.style.left = left + "px";
+      content.style.top = Math.max(8, top) + "px";
+    };
+    const synchronize = () => {
+      const open = details.open && root.isConnected && matchMedia("(max-width: 767px)").matches;
+      trigger.setAttribute("aria-expanded", String(open));
+      if (open) {
+        position();
+        if (!content.matches(":popover-open")) content.showPopover();
+      } else if (content.matches(":popover-open")) {
+        content.hidePopover();
+      }
+    };
+    // Prevent the browser's native <summary> default from racing a
+    // deferred toggle event with showPopover()/hidePopover().
+    trigger.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      details.open = !details.open;
+      synchronize();
+    });
+    details.addEventListener("toggle", synchronize);
+    content.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        details.open = false;
+        synchronize();
+        trigger.focus({ preventScroll: true });
+      }
+    });
+    synchronize();
+  }
+
   // D5.11 — The same Maps link and native source disclosure move into
   // the upper-right mobile header. No cloned controls or new click handlers.
   // Restoring them on a desktop viewport keeps the original panel layout.
@@ -181,6 +242,7 @@
     const actionRow = root.querySelector(".stop-popup-action-row");
     if (!actionRow) return false;
     const toolbar = root.querySelector(".tl-mobile-popup-header-actions");
+    configureMobileSourcePopover(root);
     if (!matchMedia("(max-width: 767px)").matches) {
       if (!toolbar) return false;
       const panelButton = actionRow.querySelector(".tl-show-stop-in-panel");
@@ -204,6 +266,27 @@
     header.append(holder);
     actionRow.classList.add("tl-mobile-actions-relocated");
     return true;
+  }
+
+  // The stop-popup engine is integrity-pinned. Keep geometry/data code
+  // untouched and adapt Leaflet's existing popup on mobile after it opens.
+  function keepMobilePopupClearOfSearch(popup) {
+    if (!popup?.isOpen() || !matchMedia("(max-width: 767px)").matches) return;
+    const mapRect = map.getContainer().getBoundingClientRect();
+    const coveredBottom = ["#globalSearchPanel", ".tl-map-caption"]
+      .map(selector => document.querySelector(selector))
+      .filter(node => node && node.getClientRects().length &&
+        getComputedStyle(node).visibility !== "hidden")
+      .reduce((bottom, node) => Math.max(bottom, node.getBoundingClientRect().bottom), 0);
+    const safeTop = Math.min(
+      Math.max(120, innerHeight - 84 - 218),
+      Math.max(64, Math.ceil(coveredBottom - mapRect.top + 16))
+    );
+    popup.options.autoPanPaddingTopLeft = L.point(14, safeTop);
+    popup.options.autoPanPaddingBottomRight = L.point(14, 84);
+    requestAnimationFrame(() => {
+      if (popup.isOpen()) popup.update();
+    });
   }
 
   window.addEventListener("webgis:map-ready", () => {
@@ -232,6 +315,7 @@
       const feature = getStopByKey(root.dataset.stopKey);
       enhance(root, feature, currentSelectedRouteId);
       positionMobileHeaderUtilities(root);
+      keepMobilePopupClearOfSearch(popup);
       shell.classList.toggle("lrt-popup-shell", root.classList.contains("lrt-popup"));
       const wasShared = shell.classList.contains("stop-popup-ui-shell");
       shell.classList.toggle("stop-popup-ui-shell", root.classList.contains("stop-popup-ui"));
@@ -243,13 +327,27 @@
         if (!alreadyEnhanced) popup.update();
       }
     });
+    map.on("popupclose", ({ popup }) => {
+      const content = popup.getElement()?.querySelector(".stop-source-body[popover]");
+      if (content?.matches(":popover-open")) content.hidePopover();
+    });
+    // Close the disclosure on an outside pointer press; its native
+    // details/summary trigger remains keyboard accessible.
+    document.addEventListener("pointerdown", event => {
+      const details = document.querySelector(".leaflet-popup .stop-source-card[open]");
+      if (details && !details.contains(event.target)) details.open = false;
+    }, true);
     matchMedia("(max-width: 767px)").addEventListener("change", () => {
       const popup = map._popup;
-      const root = popup?.getElement()?.querySelector(".stop-popup");
+      // Leaflet may briefly clear map._popup while adapting the viewport.
+      // Reuse the currently rendered popup if it is still in the map pane.
+      const shell = popup?.getElement() || document.querySelector("#map .leaflet-popup");
+      const root = shell?.querySelector(".stop-popup");
       if (!root) return;
       const feature = getStopByKey(root.dataset.stopKey);
       enhance(root, feature, currentSelectedRouteId);
-      if (positionMobileHeaderUtilities(root)) popup.update();
+      const relocated = positionMobileHeaderUtilities(root);
+      if (relocated && popup?.isOpen()) popup.update();
     });
   }, { once: true });
 })();
