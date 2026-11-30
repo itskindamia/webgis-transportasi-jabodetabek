@@ -26452,7 +26452,7 @@ function getStopPopupOptions() {
   */
   if (isMobileLayout()) {
 
-    const sideMargin = 18;
+    const sideMargin = 14;
     const topReserved = 64;
     const bottomReserved = 84;
 
@@ -26473,7 +26473,7 @@ function getStopPopupOptions() {
 
     const maxWidth =
       Math.min(
-        330,
+        360,
         availableWidth
       );
 
