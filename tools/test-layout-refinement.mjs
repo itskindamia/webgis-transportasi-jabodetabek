@@ -150,9 +150,12 @@ test("Mini/half/full and tab changes preserve selected LRT, filters, URL and cam
     assert.equal(await page.locator("#tlDetailPanel").getAttribute("data-tab"), tab);
     assert.deepEqual(await snapshot(), before); await cameraClose(page, camera);
   }
-  for (const id of ["tlTabRoute", "tlTabStops", "tlTabSelected"]) {
+  assert.equal(await page.locator("#tlTabSelected").isVisible(), false,
+    "mobile Detail shows the network summary and stop list, not a duplicate popup");
+  for (const id of ["tlTabRoute", "tlTabStops"]) {
     await page.click("#" + id); assert.deepEqual(await snapshot(), before); await cameraClose(page, camera);
   }
+  assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
   await page.click("#tlDetailClose");
   assert.equal(await page.locator(".leaflet-popup").isVisible(), true);
   assert.deepEqual(await snapshot(), before);
