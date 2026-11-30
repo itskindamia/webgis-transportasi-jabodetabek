@@ -119,14 +119,21 @@ test("D3.5 bidirectional route text is presentation-only and mobile popup remain
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => document.getElementById("tlMapContext").textContent === routeSelect.selectedOptions[0].text);
   const popup = page.locator(".leaflet-popup .stop-popup-ui");
+  // The DOM utility rail is relocated on media-query transition. Wait for
+  // that change rather than measuring before matchMedia handlers run.
+  await popup.locator(".tl-mobile-popup-header-actions").waitFor({ state: "visible" });
   assert.equal(await popup.locator(".tl-integration-more-note").isVisible(), false,
     "the desktop-only integration remainder stays hidden on mobile");
   const rows = popup.locator(".integration-place-row");
   assert.ok(await rows.count() > 3);
   assert.equal(await popup.locator(".integration-place-row:visible").count(), await rows.count(),
     "mobile retains the full integration list");
-  assert.equal(await popup.locator(".tl-quick-action-svg").isVisible(), false);
-  assert.equal(await popup.locator(".tl-maps-external-indicator").isVisible(), true);
+  assert.equal(await popup.locator(".tl-quick-action-svg").isVisible(), true,
+    "mobile top-right Maps uses the shared map-pin icon");
+  assert.equal(await popup.locator(".tl-maps-external-indicator").isVisible(), false,
+    "mobile no longer falls back to an external-link arrow");
+  assert.equal(await popup.locator(".tl-mobile-popup-header-actions").isVisible(), true);
+  assert.equal(await popup.locator(".stop-popup-action-row").isVisible(), false);
   assert.equal(await page.locator("#tlDockGuide").isVisible(), false);
   assert.equal(await page.locator("#tlDockAbout").isVisible(), false);
   assert.equal(await popup.locator(".tl-show-stop-in-panel").isVisible(), false,

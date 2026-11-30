@@ -173,6 +173,39 @@
     }
   }
 
+  // D5.11 — The same Maps link and native source disclosure move into
+  // the upper-right mobile header. No cloned controls or new click handlers.
+  // Restoring them on a desktop viewport keeps the original panel layout.
+  function positionMobileHeaderUtilities(root) {
+    if (!root) return false;
+    const actionRow = root.querySelector(".stop-popup-action-row");
+    if (!actionRow) return false;
+    const toolbar = root.querySelector(".tl-mobile-popup-header-actions");
+    if (!matchMedia("(max-width: 767px)").matches) {
+      if (!toolbar) return false;
+      const panelButton = actionRow.querySelector(".tl-show-stop-in-panel");
+      for (const cell of [...toolbar.querySelectorAll(":scope > .stop-popup-action-cell")]) {
+        actionRow.insertBefore(cell, panelButton);
+      }
+      toolbar.remove();
+      actionRow.classList.remove("tl-mobile-actions-relocated");
+      return true;
+    }
+
+    const header = root.querySelector(".stop-popup-ui-header");
+    if (!header || toolbar) return false;
+    const cells = [...actionRow.querySelectorAll(":scope > .stop-popup-action-cell")];
+    if (!cells.length) return false;
+    const holder = document.createElement("div");
+    holder.className = "tl-mobile-popup-header-actions";
+    holder.setAttribute("role", "group");
+    holder.setAttribute("aria-label", "Google Maps dan sumber data");
+    holder.append(...cells);
+    header.append(holder);
+    actionRow.classList.add("tl-mobile-actions-relocated");
+    return true;
+  }
+
   window.addEventListener("webgis:map-ready", () => {
     const engineRenderer = buildStopPopup;
     buildStopPopup = (feature, routeId) => {
@@ -185,10 +218,10 @@
       if (actions) {
         const button = textElement("button", "tl-show-stop-in-panel", "Tampilkan di panel");
         button.type = "button";
-        // All quick actions belong to one compact row: Maps, Source, Panel.
-        // Keep the same delegated click handler and the existing navigation.
+        // The original desktop row stays intact outside mobile viewport.
         actions.append(button);
       }
+      positionMobileHeaderUtilities(root);
       return template.innerHTML;
     };
     map.on("popupopen", ({ popup }) => {
@@ -198,6 +231,7 @@
       const alreadyEnhanced = Boolean(root.dataset.lrtEnhanced);
       const feature = getStopByKey(root.dataset.stopKey);
       enhance(root, feature, currentSelectedRouteId);
+      positionMobileHeaderUtilities(root);
       shell.classList.toggle("lrt-popup-shell", root.classList.contains("lrt-popup"));
       const wasShared = shell.classList.contains("stop-popup-ui-shell");
       shell.classList.toggle("stop-popup-ui-shell", root.classList.contains("stop-popup-ui"));
@@ -208,6 +242,14 @@
         shell.querySelector(".leaflet-popup-close-button")?.setAttribute("aria-label", "Tutup popup stasiun");
         if (!alreadyEnhanced) popup.update();
       }
+    });
+    matchMedia("(max-width: 767px)").addEventListener("change", () => {
+      const popup = map._popup;
+      const root = popup?.getElement()?.querySelector(".stop-popup");
+      if (!root) return;
+      const feature = getStopByKey(root.dataset.stopKey);
+      enhance(root, feature, currentSelectedRouteId);
+      if (positionMobileHeaderUtilities(root)) popup.update();
     });
   }, { once: true });
 })();

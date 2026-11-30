@@ -64,12 +64,14 @@ try {
       } else {
         await page.locator(".leaflet-popup .tl-show-stop-in-panel").click();
       }
-      if (mobile) {
+      if (mobile && process.env.CAPTURE_VERSION !== "before") {
         await page.locator("#tlTabStops").click();
         assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
         assert.equal(await page.evaluate(() => currentSelectedStopKey), kampungMelayu.key);
         assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
       } else {
+        // Before screenshots come from the historical D5.4 baseline where
+        // the mobile Terpilih tab was still part of the original sheet.
         await page.locator("#tlTabSelected").click();
         assert.match(await page.locator("#selectedStopInfo").innerText(), /Kampung Melayu/);
       }

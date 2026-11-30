@@ -288,8 +288,12 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844], [768, 1024], 
       const mapsColor = await page.locator(".lrt-popup .stop-popup-maps-link").evaluate(el => getComputedStyle(el).color);
       if (width >= 1024) {
         assert.notEqual(mapsColor, "rgb(255, 255, 255)", "desktop Maps action uses the neutral D3.1 style");
+      } else if (width <= 767) {
+        assert.equal(mapsColor, "rgb(83, 103, 121)",
+          "mobile top-right Maps icon uses the muted header action treatment");
       } else {
-        assert.equal(mapsColor, "rgb(255, 255, 255)", "mobile/tablet retains the existing action style");
+        assert.equal(mapsColor, "rgb(255, 255, 255)",
+          "tablet retains the existing action style");
       }
       await page.locator(".lrt-popup .stop-source-summary").click();
       assert.equal(await page.locator(".lrt-popup .stop-source-card").evaluate(el => el.open), true);

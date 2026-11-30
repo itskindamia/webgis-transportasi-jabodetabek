@@ -1,0 +1,133 @@
+/* D5.11 — Mobile header utilities: Maps | Source | Close.
+   Relocated original nodes keep their href, disclosure and delegated events. */
+@media (max-width: 767px) {
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header:has(.tl-mobile-popup-header-actions) {
+    padding-top: 0 !important;
+    overflow: visible;
+  }
+  /* Give the top line a dedicated 44px hit-target rail; the station name
+     begins below it, even when long or accompanied by an LRT brand logo. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header
+    > .stop-popup-eyebrow {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 2px;
+    line-height: 1.15;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions {
+    position: absolute;
+    top: 0;
+    right: 44px;
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    z-index: 4;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    > .stop-popup-action-cell {
+    display: block;
+    position: static;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    grid-area: auto !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    :is(.stop-popup-section--location, .stop-source-card) {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    :is(.stop-popup-maps-link, .stop-source-summary) {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #536779;
+    text-decoration: none;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    :is(.stop-popup-maps-link, .stop-source-summary):is(:hover,:focus-visible) {
+    background: #eef3f8;
+    outline-offset: -3px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .stop-popup-section--location > .stop-popup-label,
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .stop-popup-maps-link > span:not(.stop-popup-external-link-icon),
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    :is(.stop-source-summary-copy, .stop-source-chevron) {
+    display: none !important;
+  }
+  /* Use the existing Tabler map-pin asset, not the raw external-link arrow. */
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .tl-quick-action-svg {
+    display: block !important;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .tl-maps-external-indicator {
+    display: none !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .stop-source-summary-icon {
+    font-size: 17px;
+    line-height: 1;
+  }
+  /* The old bottom action row is no longer a separate section. */
+  .tl-app .leaflet-popup .stop-popup-ui
+    .stop-popup-action-row.tl-mobile-actions-relocated {
+    display: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+  }
+  /* Preserve the native source disclosure. Its information opens in a
+     bounded floating card beneath the top-right control, without adding
+     a permanent row under integration or widening the popup. */
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .stop-source-card[open] .stop-source-body {
+    display: block;
+    position: absolute;
+    z-index: 10;
+    top: 44px;
+    right: -44px;
+    width: min(256px, calc(100vw - 76px));
+    max-width: min(200px, 35dvh);
+    box-sizing: border-box;
+    overflow: auto;
+    padding: 8px;
+    border: 1px solid #dae3ed;
+    border-radius: 9px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgb(22 40 58 / 18%);
+    overflow-wrap: anywhere;
+  }
+}

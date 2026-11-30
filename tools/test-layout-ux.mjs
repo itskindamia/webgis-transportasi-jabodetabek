@@ -52,17 +52,18 @@ test("mobile popup and detail take turns without changing selection, tab, URL, o
   await selectAsean(page);
   const selected = await engineState(page);
   assert.equal(await page.locator("#tlDetailPanel").getAttribute("data-tab"), "stops");
-  assert.ok((await page.locator("#tlDetailPanel").boundingBox()).height <= 80);
-  assert.equal(await page.locator("#tlDetailExpand").getAttribute("aria-expanded"), "true");
-  await page.click("#tlDetailResume");
-  await page.waitForFunction(() => document.getElementById("tlDetailPanel").getBoundingClientRect().height > 232);
+  assert.equal(await page.locator("#tlDetailPanel").isVisible(), false,
+    "an active mobile popup must not be covered by the network Detail sheet");
+  await page.click("#tlMobileDetails");
+  await page.waitForFunction(() =>
+    document.getElementById("tlDetailPanel").getBoundingClientRect().height > 232);
   assert.equal(await page.locator(".leaflet-popup").isVisible(), false);
   assert.equal(await page.evaluate(() => map._popup.isOpen()), true, "popup is retained, not closed through the engine");
   assert.ok((await page.locator("#tlDetailPanel").boundingBox()).height > 232);
   assert.deepEqual(await engineState(page), selected);
   await page.click("#tlTabRoute");
   const tab = await page.locator("#tlDetailPanel").getAttribute("data-tab");
-  await page.click("#tlDetailClose");
+  await page.click("#tlReturnToPopup");
   assert.equal(await page.locator(".leaflet-popup").isVisible(), true);
   assert.deepEqual(await engineState(page), selected);
   await page.click("#tlMobileDetails");
@@ -190,7 +191,10 @@ test("primary mobile controls and detail actions offer at least 44px touch targe
     assert.ok(touchSizeAtLeast44(rect), `${id}: ${rect.width}x${rect.height}`);
   }
   await selectAsean(page);
-  for (const selector of ["#tlDetailResume", ".leaflet-popup-close-button", ".leaflet-popup .integration-place-row-button", ".leaflet-popup .stop-popup-nav-button"]) {
+  for (const selector of [".leaflet-popup-close-button", ".leaflet-popup .integration-place-row-button",
+      ".leaflet-popup .stop-popup-nav-button",
+      ".leaflet-popup .tl-mobile-popup-header-actions .stop-popup-maps-link",
+      ".leaflet-popup .tl-mobile-popup-header-actions .stop-source-summary"]) {
     const elements = page.locator(selector);
     for (const element of await elements.all()) {
       const rect = await element.boundingBox();
