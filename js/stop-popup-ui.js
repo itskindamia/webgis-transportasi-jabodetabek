@@ -268,6 +268,27 @@
     return true;
   }
 
+  // The stop-popup engine is integrity-pinned. Keep geometry/data code
+  // untouched and adapt Leaflet's existing popup on mobile after it opens.
+  function keepMobilePopupClearOfSearch(popup) {
+    if (!popup?.isOpen() || !matchMedia("(max-width: 767px)").matches) return;
+    const mapRect = map.getContainer().getBoundingClientRect();
+    const coveredBottom = ["#globalSearchPanel", ".tl-map-caption"]
+      .map(selector => document.querySelector(selector))
+      .filter(node => node && node.getClientRects().length &&
+        getComputedStyle(node).visibility !== "hidden")
+      .reduce((bottom, node) => Math.max(bottom, node.getBoundingClientRect().bottom), 0);
+    const safeTop = Math.min(
+      Math.max(120, innerHeight - 84 - 218),
+      Math.max(64, Math.ceil(coveredBottom - mapRect.top + 16))
+    );
+    popup.options.autoPanPaddingTopLeft = L.point(14, safeTop);
+    popup.options.autoPanPaddingBottomRight = L.point(14, 84);
+    requestAnimationFrame(() => {
+      if (popup.isOpen()) popup.update();
+    });
+  }
+
   window.addEventListener("webgis:map-ready", () => {
     const engineRenderer = buildStopPopup;
     buildStopPopup = (feature, routeId) => {
@@ -294,6 +315,7 @@
       const feature = getStopByKey(root.dataset.stopKey);
       enhance(root, feature, currentSelectedRouteId);
       positionMobileHeaderUtilities(root);
+      keepMobilePopupClearOfSearch(popup);
       shell.classList.toggle("lrt-popup-shell", root.classList.contains("lrt-popup"));
       const wasShared = shell.classList.contains("stop-popup-ui-shell");
       shell.classList.toggle("stop-popup-ui-shell", root.classList.contains("stop-popup-ui"));
