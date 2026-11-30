@@ -244,6 +244,30 @@ async function assertNumeralOffset(labels, expected) {
   return badges.map(badge => badge.number);
 }
 
+async function assertCorridorIcons(icons, expectedNumbers, { outlined = false } = {}) {
+  const layers = await icons.evaluateAll(elements => Promise.all(elements.map(async element => {
+    const number = element.parentElement.querySelector(".tj-route-code").textContent.trim();
+    const { backgroundImage, pointerEvents, clipPath } = getComputedStyle(element);
+    const source = backgroundImage.match(/^url\("(.*)"\)$/)?.[1];
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    return {
+      number, source, pointerEvents, clipPath,
+      width: image.naturalWidth, height: image.naturalHeight,
+      hidden: element.getAttribute("aria-hidden")
+    };
+  })));
+  assert.deepEqual(layers.map(layer => layer.number).sort(), [...expectedNumbers].sort());
+  for (const layer of layers) {
+    assert.ok(layer.source.endsWith(`/assets/lines/transjakarta-${layer.number}.png`));
+    assert.deepEqual([layer.width, layer.height], [322, 323]);
+    assert.equal(layer.pointerEvents, "none");
+    assert.equal(layer.hidden, "true");
+    if (outlined) assert.notEqual(layer.clipPath, "none", "leave the inset badge outline visible");
+  }
+}
+
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   test(`D5.4.1 UI-10: Kampung Melayu and ASEAN badge alignment at ${width}×${height}`, async t => {
     const { page, context, errors } = await openLayout(browser, width, height);
@@ -256,11 +280,13 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     const stop = page.locator('#stopList [data-stop-key="BRT099_REG"]');
     await stop.scrollIntoViewIfNeeded();
     assert.deepEqual((await assertNumeralOffset(stop.locator(".tj-route-code"), 0.5)).sort(), ["11", "5", "7"]);
+    await assertCorridorIcons(stop.locator(".tj-route-icon"), ["5", "7", "11"]);
     await stop.click();
 
     const popup = page.locator(".leaflet-popup .stop-popup-ui");
     const digits = popup.locator(".stop-popup-direct-routes .tj-route-code");
     assert.deepEqual((await assertNumeralOffset(digits, mobile ? 1 : 0.5)).sort(), ["11", "5", "7"]);
+    await assertCorridorIcons(popup.locator(".stop-popup-direct-routes .tj-route-icon"), ["5", "7", "11"], { outlined: true });
     const current = popup.locator('[data-route-switch="BRT_07"]');
     const next = popup.locator('[data-route-switch="BRT_05"]');
     assert.ok(await current.isDisabled());
@@ -278,8 +304,20 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     await waitForStation(page, asean);
     const integration = popup.locator(".integration-place-row-button").filter({ has: page.locator(".tj-route-code") }).first();
     await assertNumeralOffset(integration.locator(".tj-route-code"), 0.5);
+    assert.equal(await integration.locator(".tj-route-icon").count(), 0);
     await integration.click();
     await page.waitForFunction(() => currentSelectedRouteId?.startsWith("BRT_") && currentSelectedStopKey);
+
+    const baliMester = { mode: "BRT", route: "BRT_05", stop: "BRT097", key: "BRT097_REG" };
+    assert.ok((await page.goto(stationUrl(page.url(), baliMester)))?.ok());
+    await acceptWelcome(page);
+    await waitForStation(page, baliMester);
+    const line11 = popup.locator(".integration-place-row-button").filter({
+      has: page.locator(".tj-route-code", { hasText: /^11$/ })
+    });
+    await assertCorridorIcons(line11.locator(".tj-route-icon"), ["11"]);
+    await line11.click();
+    await page.waitForFunction(() => currentSelectedRouteId === "BRT_11" && currentSelectedStopKey);
     assert.deepEqual(errors, []);
   });
 }

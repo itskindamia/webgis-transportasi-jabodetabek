@@ -184,3 +184,21 @@ body.tl-app :is(.brt-route-badge, .stop-list-route-badge:not(.is-rail)) > .tj-ro
   position: relative;
   top: var(--tj-digit-offset, 0.5px);
 }
+
+body.tl-app :is(.brt-route-badge, .stop-list-route-badge):has(> .tj-route-icon) {
+  position: relative;
+}
+
+body.tl-app .tj-route-icon {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+body.tl-app .stop-popup-direct-routes .tj-route-icon {
+  /* Leave the badge's existing two-pixel inset outline visible. */
+  clip-path: circle(calc(50% - 2px));
+}
