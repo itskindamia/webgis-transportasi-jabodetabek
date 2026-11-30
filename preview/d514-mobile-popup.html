@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8fafc">
+  <title>Preview D5.14 | Popup Mobile WebGIS Jabodetabek</title>
+  <meta name="description" content="Pratinjau interaktif tata letak popup mobile D5.14 WebGIS Transportasi Jabodetabek. Tidak mengubah WebGIS utama.">
+  <link rel="icon" href="../assets/icons/webgis.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    @font-face{font-family:PTSans;src:url("../assets/fonts/pt-sans-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+    @font-face{font-family:PTSans;src:url("../assets/fonts/pt-sans-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
+    :root{font-family:PTSans,"Segoe UI",sans-serif;font-size:14px;color:#233342;background:#e9edf1;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0}
+    button,input{font:inherit}
+    button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0c77bc;outline-offset:2px}
+    .desk{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
+    .help{font-size:12px;color:#506071;text-align:center}
+    .device{position:relative;overflow:hidden;isolation:isolate;background:#eff2f5;width:min(100%,400px);height:min(850px,calc(100dvh - 54px));min-height:500px;box-shadow:0 12px 48px #14243a22;border-radius:18px;border:1px solid #d2dce6;display:flex;flex-direction:column}
+    .preview-bar{background:#163e61;color:white;display:flex;gap:9px;align-items:center;justify-content:space-between;padding:5px 10px;min-height:42px;flex-shrink:0}
+    .preview-tag{font-size:11px;letter-spacing:.4px;font-weight:700;white-space:nowrap}
+    .switcher{display:flex;gap:4px}
+    .switcher button{border:1px solid #a0b6c9;color:#e9f5ff;background:transparent;border-radius:7px;height:30px;min-width:46px;padding:0 7px;font-size:12px;font-weight:700}
+    .switcher button[aria-pressed="true"]{background:white;color:#164767;border-color:white}
+    .brand{height:57px;background:white;display:flex;align-items:center;gap:10px;padding:0 13px;box-shadow:0 2px 8px #20324615;z-index:300;flex-shrink:0}
+    .hamburger{border:0;background:none;color:#607382;padding:4px;display:grid;place-items:center;width:32px;height:40px}
+    .brand-icon{display:grid;place-items:center;width:35px;height:35px;border-radius:9px;background:#eaf4fe;color:#1472ac}
+    .brand-name{font-size:12px;line-height:1.25;font-weight:700;flex:1;letter-spacing:-.2px}
+    .brand .info-b{border:0;background:none;color:#6b7f91;width:30px;height:38px;display:grid;place-items:center}
+    .mapframe{position:relative;flex:1;min-height:0}
+    #map{position:absolute;inset:0;z-index:0;background:#e6e9eb}
+    .leaflet-control-container{display:none}
+    .map-scrim{position:absolute;left:0;top:0;right:0;height:126px;pointer-events:none;background:linear-gradient(#eef2f588,transparent);z-index:4}
+    .search{position:absolute;top:10px;left:9px;right:9px;z-index:300;display:flex;height:44px;align-items:center;background:white;border-radius:10px;box-shadow:0 4px 16px #2837471b;padding-left:12px;gap:8px}
+    .search svg{flex:none;color:#748395}
+    .search input{border:0;min-width:0;width:100%;outline:0;font-size:13px;color:#33495d;background:transparent}
+    .search input::placeholder{color:#8b98a4}
+    .search button{align-self:stretch;border:0;background:#0879c3;color:#fff;border-radius:0 9px 9px 0;padding:0 13px;font-weight:700;font-size:12px}
+    .route-context{position:absolute;top:61px;left:12px;max-width:calc(100% - 72px);z-index:300;background:white;border-radius:8px;box-shadow:0 2px 10px #253b5014;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;white-space:nowrap}
+    .route-context .line-dot{height:8px;width:8px;border-radius:100%;flex:none;background:#c82935}
+    .route-context .route-text{overflow:hidden;text-overflow:ellipsis}
+    .route-context .status-text{color:#768292;border-left:1px solid #dce2e7;padding-left:8px}
+    .map-controls{position:absolute;right:10px;top:110px;z-index:250;display:grid;gap:7px}
+    .map-controls button,.zoom button{display:grid;place-items:center;border:0;color:#647587;background:white;width:39px;height:39px;border-radius:10px;box-shadow:0 2px 8px #233c501a}
+    .zoom{position:absolute;right:10px;bottom:105px;z-index:220;display:flex;flex-direction:column;gap:1px;border-radius:9px;overflow:hidden;box-shadow:0 2px 8px #233c501a}
+    .zoom button{font-size:23px;font-weight:700;border-radius:0}
+    .attribution{position:absolute;left:4px;bottom:3px;z-index:140;font-size:9px;color:#6a7786;text-shadow:0 1px white;pointer-events:none}
+    .dock{height:65px;background:white;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;z-index:310;border-top:1px solid #e6ebf0;flex-shrink:0;padding-bottom:env(safe-area-inset-bottom)}
+    .dock button{border:0;background:none;display:grid;justify-items:center;gap:3px;color:#5c6c7c;font-size:10px;padding:5px 0;font-weight:700}
+    .dock button.active{color:#0b6ea8}
+    .dock svg{width:21px;height:21px}
+    .popup{position:absolute;z-index:350;left:50%;transform:translateX(-50%);bottom:55px;width:min(330px,calc(100% - 32px));max-height:min(355px,calc(100% - 160px));display:flex;flex-direction:column;min-height:0;background:#fff;border:1px solid #e6ebf0;border-radius:13px;box-shadow:0 10px 28px #25374738;transition:opacity .16s,transform .16s}
+    .popup.hidden{display:none}
+    .popup:after{content:"";position:absolute;bottom:-12px;left:calc(50% - 12px);border-left:12px solid transparent;border-right:12px solid transparent;border-top:12px solid white;filter:drop-shadow(0 2px 1px #233a4c20)}
+    .popup-main{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#d3dbe1 transparent;padding:0 12px}
+    .identity{position:sticky;top:0;z-index:3;background:white;padding:3px 0 9px;border-bottom:1px solid #e8edf2}
+    .identity-top{min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:5px}
+    .type{font-size:10px;color:#6c7b88;letter-spacing:.25px;font-weight:700;white-space:nowrap}
+    .actions{display:flex;margin-right:-5px;gap:0}
+    .action{border:0;background:transparent;color:#627486;display:grid;place-items:center;width:38px;height:42px;border-radius:8px}
+    .action:hover{background:#f0f5f9}
+    .action svg{width:17px;height:17px}
+    .station-name{font-size:19px;line-height:1.13;font-weight:700;color:#203345;margin:0 0 6px}
+    .pills{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+    .pill{font-size:10px;font-weight:700;padding:4px 6px;border-radius:5px;background:#f0f2f4;color:#53616e;line-height:1}
+    .pill.term{background:#fff1da;color:#935300}
+    .pill.meta{background:transparent;padding-left:1px;color:#6f7f8c;font-weight:400}
+    .servicing{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #e9edf1;min-width:0}
+    .servicing span{font-size:11px;color:#6e7b88}
+    .servicing strong{font-size:11px;font-weight:700;white-space:normal;text-align:right}
+    .service{display:flex;gap:12px;align-items:center;padding:9px 0 7px;min-width:0}
+    .label{font-size:11px;font-weight:700;color:#344b5f;margin:0}
+    .routes{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+    .route-touch{width:44px;height:44px;display:grid;place-items:center;flex:none;border:0;background:transparent;padding:0}
+    .brt-icon{position:relative;display:grid;place-items:center;width:31px;height:31px;border:2px solid #284a61;border-radius:50%;box-shadow:0 0 0 2px #e8f1f5 inset}
+    .brt-icon:before{content:"";position:absolute;inset:3px;border-radius:50%;background:#c82332;border:1.5px solid #f6f8fa}
+    .brt-icon span{position:relative;color:#fff;font-weight:700;font-size:16px;line-height:1}
+    .mrt-icon{width:30px;height:30px;display:grid;place-items:center;border:3px solid #ca2549;border-radius:50%;color:#263342;font-size:15px;font-weight:700;background:white}
+    .lrt-route{display:flex;align-items:center;gap:5px;padding:3px 7px;border:1px solid #dce5ec;background:#f8fafc;border-radius:8px;min-height:44px;flex:1;min-width:0}
+    .lrt-route img{width:28px;height:28px;object-fit:contain}
+    .lrt-route span{font-size:11px;font-weight:700;white-space:nowrap}
+    .lrt-route.selected{border:2px solid #11825a;background:#eff9f5}
+    .integrations{border-top:1px solid #e9edf1;padding:8px 0 7px}
+    .integration-list{display:grid;gap:2px;margin-top:4px}
+    .integration{display:flex;align-items:center;gap:8px;min-height:40px;min-width:0;border-radius:6px;padding:3px 1px}
+    .integration+.integration{border-top:1px solid #f2f4f7}
+    .op-logo{width:38px;max-height:22px;object-fit:contain;flex:none}
+    .integration .mode-indicator{display:grid;place-items:center;width:22px;height:22px;flex:none}
+    .integration .mode-indicator .brt-icon{width:22px;height:22px;border-width:1px}
+    .integration .mode-indicator .brt-icon:before{inset:2px}
+    .integration .mode-indicator .brt-icon span{font-size:11px}
+    .integration .mode-indicator .mrt-icon{width:21px;height:21px;border-width:2px;font-size:10px}
+    .integration .dest{flex:1;min-width:0;font-size:12px;color:#354a5e;line-height:1.25}
+    .integration .chev{width:15px;height:15px;color:#80909c;flex:none}
+    .popup-footer{display:flex;gap:7px;align-items:stretch;flex:none;padding:7px 10px;border-top:1px solid #e8edf2;background:#fff;border-radius:0 0 13px 13px;min-height:55px}
+    .next{background:#f2f6fb;border:1px solid #e0e7ef;border-radius:8px;min-height:44px;flex:1;display:flex;align-items:center;justify-content:flex-end;gap:7px;text-align:right;padding:6px 9px;color:#374657}
+    .next .navstack{display:grid;gap:2px}
+    .next small{font-size:10px;color:#708090;font-weight:700}
+    .next strong{font-size:12px}
+    .next svg{width:15px;height:15px}
+    .next.prev{justify-content:flex-start;text-align:left}
+    .source-panel{position:absolute;right:11px;top:50px;width:min(255px,calc(100% - 22px));background:white;z-index:9;border:1px solid #dbe3eb;border-radius:9px;padding:12px;box-shadow:0 12px 25px #20374b30}
+    .source-panel[hidden]{display:none}
+    .source-panel strong{font-size:12px}
+    .source-panel p{font-size:11px;line-height:1.45;color:#536579;margin:8px 0 0}
+    .sheet{position:absolute;z-index:400;bottom:5px;left:8px;right:8px;background:white;border-radius:12px;padding:14px;box-shadow:0 3px 23px #122b4733}
+    .sheet[hidden]{display:none}
+    .sheet h3{font-size:15px;margin:0 0 8px}
+    .sheet p{font-size:12px;line-height:1.45;color:#516479;margin:0 0 10px}
+    .sheet button{height:42px;border-radius:8px;border:1px solid #d4e0ea;background:#f6faff;color:#164e76;font-weight:700;padding:0 13px}
+    .toast{position:absolute;left:14px;right:14px;bottom:80px;z-index:1000;background:#1f3549;color:#fff;padding:10px 14px;border-radius:10px;text-align:center;font-size:12px;box-shadow:0 8px 20px #1e334533}
+    .toast[hidden]{display:none}
+    @media(max-width:520px){
+      .desk{padding:0;display:block;min-height:100dvh}
+      .device{width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none}
+      .help{display:none}
+      .preview-bar{padding-left:12px;padding-right:12px}
+      .popup{bottom:53px}
+    }
+    @media(max-width:355px){
+      .station-name{font-size:17px}
+      .integration .dest{font-size:11px}
+      .type{font-size:9px}
+      .actions .action{width:37px}
+      .popup{width:calc(100% - 26px)}
+    }
+    @media(max-height:660px){
+      .popup{max-height:min(315px,calc(100% - 143px))}
+      .brand{height:52px}
+      .popup{bottom:50px}
+    }
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:0s!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="desk">
+    <div class="device">
+      <div class="preview-bar"><span class="preview-tag">PREVIEW D5.14 · MOBILE</span>
+        <div class="switcher" role="group" aria-label="Contoh moda">
+          <button type="button" data-demo="brt" aria-pressed="true">BRT</button>
+          <button type="button" data-demo="mrt" aria-pressed="false">MRT</button>
+          <button type="button" data-demo="lrt" aria-pressed="false">LRT</button>
+        </div>
+      </div>
+      <header class="brand">
+        <button class="hamburger" type="button" id="menu" aria-label="Pilih contoh moda"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <span class="brand-icon"><img src="../assets/icons/webgis.svg" width="25" height="25" alt=""></span>
+        <span class="brand-name">PETA JARINGAN<br>TRANSPORTASI JABODETABEK</span>
+        <button type="button" class="info-b" id="about" aria-label="Tentang preview"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg></button>
+      </header>
+      <main class="mapframe">
+        <div id="map" aria-label="Peta rute menggunakan data GeoJSON WebGIS"></div>
+        <div class="map-scrim"></div>
+        <form class="search" id="search"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/></svg><input id="query" aria-label="Cari di contoh preview" placeholder="Cari halte atau stasiun..."><button type="submit">Cari</button></form>
+        <div class="route-context"><span class="line-dot" id="lineDot"></span><span class="route-text" id="contextRoute">Koridor 1 (Blok M – Kota)</span><span class="status-text">Eksisting</span></div>
+        <div class="map-controls"><button type="button" id="center" aria-label="Pusatkan peta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button><button type="button" id="fit" aria-label="Tampilkan rute"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+        <div class="zoom"><button type="button" id="zoomIn" aria-label="Perbesar peta">+</button><button type="button" id="zoomOut" aria-label="Perkecil peta">−</button></div>
+        <div class="attribution">Leaflet | Esri · OpenStreetMap contributors</div>
+        <article class="popup" id="popup" aria-label="Preview popup halte atau stasiun">
+          <div class="popup-main" id="popupMain"></div>
+          <div class="popup-footer" id="popupFooter"></div>
+          <div class="source-panel" id="sourcePanel" hidden></div>
+        </article>
+        <section class="sheet" id="sheet" hidden></section>
+        <div class="toast" id="toast" role="status" hidden></div>
+      </main>
+      <nav class="dock" aria-label="Navigasi demo">
+        <button type="button" id="choose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="4" cy="4" r="2.5"/><circle cx="20" cy="6" r="2.5"/><circle cx="6" cy="20" r="2.5"/><path d="M6.5 5l11 1M4.5 6.5 6 17M8.5 19l10-11"/></svg><span>Jaringan</span></button>
+        <button type="button" id="detail" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg><span>Detail</span></button>
+        <button type="button" id="basemap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 13l9 5 9-5M3 18l9 5 9-5"/></svg><span>Peta dasar</span></button>
+        <button type="button" id="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg><span>Info</span></button>
+      </nav>
+    </div>
+    <div class="help">Pratinjau terpisah dari WebGIS produksi · Ubah moda untuk melihat konten sederhana dan kompleks</div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+  (function(){
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const ic = (type) => {
+      const paths = {
+        pin:'<path d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/>',
+        info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+        close:'<path d="M5 5l14 14M19 5 5 19"/>',
+        right:'<path d="m9 5 7 7-7 7"/>',
+        left:'<path d="m15 5-7 7 7 7"/>'
+      };
+      return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[type]+'</svg>';
+    };
+    const logo=(path)=>'<img class="op-logo" alt="" src="../assets/logos/'+path+'">';
+    const badge=(n)=>'<span class="brt-icon"><span>'+esc(n)+'</span></span>';
+    const mrt='<span class="mrt-icon">M</span>';
+    const demos={
+      brt:{type:"HALTE BRT",name:"Blok M",route:"Koridor 1 (Blok M – Kota)",status:["Eksisting","Terminus"],meta:"2 lokasi fisik",role:"↑ Penaikan saja",label:"Koridor yang dilayani",latitude:-6.24332229818549,longitude:106.80199023636038,routeId:"BRT_01",lineColor:"#d02b34",source:"Halte TransJakarta Bina Marga (2021), PT Transportasi Jakarta, MRT Jakarta, OpenStreetMap dan JUTPI-3.",integrations:[
+        {logo:"mrt-jakarta.svg",badge:"mrt",name:"Stasiun Blok M BCA"}
+      ],nav:{next:"ASEAN"}},
+      mrt:{type:"STASIUN MRT",name:"Dukuh Atas BNI",route:"Lin Utara–Selatan (Lebak Bulus – Bundaran HI)",status:["Eksisting","Transit","Bawah tanah"],meta:"Kode stasiun: DKA",label:"Layanan kereta",latitude:-6.200795699561866,longitude:106.82278800026609,routeId:"MRT_NS",lineColor:"#ca2047",source:"MRT Jakarta. Referensi sumber mengikuti atribut stasiun pada rail_stop.geojson.",integrations:[
+        {logo:"transjakarta.svg",badge:"brt",num:"1",name:"Halte Dukuh Atas"},
+        {logo:"krl-commuterline.svg",badge:"c",name:"Stasiun Sudirman"},
+        {logo:"lrt-jabodebek.svg",badge:"bk",name:"Dukuh Atas BSI"}
+      ],nav:{prev:"Setiabudi Astra",next:"Bundaran HI Bank Jakarta"}},
+      lrt:{type:"STASIUN LRT",name:"Dukuh Atas Bank Syariah Indonesia",route:"Lin Bekasi (Dukuh Atas – Jati Mulya)",status:["Eksisting","Terminus","Layang"],meta:"Kode stasiun: DKA",role:"↕ Penaikan & penurunan",label:"Layanan kereta",latitude:-6.204827999712393,longitude:106.82553009973435,routeId:"LRT_JB_BK",lineColor:"#16815b",source:"LRT Jabodebek, informasi stasiun di lrtjabodebek.kai.id/stations.",integrations:[
+        {logo:"transjakarta.svg",badge:"brt",num:"1",name:"Halte Dukuh Atas"},
+        {logo:"transjakarta.svg",badge:"brt",num:"4 · 6",name:"Halte Galunggung"},
+        {logo:"krl-commuterline.svg",badge:"c",name:"Stasiun Sudirman"},
+        {logo:"mrt-jakarta.svg",badge:"mrt",name:"Stasiun Dukuh Atas BNI"}
+      ],nav:{next:"Setiabudi"}}
+    };
+    let active="brt", layer=null, marker=null, osm=false, currentTiles=null, lastToast=null;
+    const map=L.map("map",{zoomControl:false,attributionControl:false,preferCanvas:true,scrollWheelZoom:false}).setView([demos.brt.latitude,demos.brt.longitude],15);
+    const gray=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Gray_Canvas/MapServer/tile/{z}/{y}/{x}",{maxZoom:18});
+    const street=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19});
+    currentTiles=gray.addTo(map);
+    const redrawRoute=async()=>{
+      if(layer)map.removeLayer(layer);
+      if(marker)map.removeLayer(marker);
+      const d=demos[active];
+      const isBrt=active==="brt";
+      try{
+        const response=await fetch("../data/"+(isBrt?"brt_route.geojson":"rail_route.geojson"));
+        if(!response.ok)throw new Error("Data rute tidak tersedia");
+        const data=await response.json();
+        const selection=(data.features||[]).filter(f=>
+          (isBrt?f.properties.ID:f.properties.LINE_ID)===d.routeId && f.geometry
+        );
+        if(selection.length){
+          layer=L.geoJSON({type:"FeatureCollection",features:selection},{style:f=>({color:f.properties.COLOR||d.lineColor,weight:5,opacity:.9,lineCap:"round",lineJoin:"round"})}).addTo(map);
+        }
+      }catch(error){console.warn("Preview route layer:",error)}
+      marker=L.circleMarker([d.latitude,d.longitude],{radius:8,color:d.lineColor,weight:4,fillColor:"#fff",fillOpacity:1}).addTo(map);
+      marker.on("click",()=>{ $("popup").classList.remove("hidden");$("sheet").hidden=true; });
+      map.setView([d.latitude,d.longitude],15,{animate:false});
+    };
+    function integrationHTML(item){
+      const middle=item.badge==="mrt"?mrt:item.badge==="brt"?badge(item.num||"1"):
+        item.badge==="c"?'<span style="font-size:13px;font-weight:700;color:#00a4bd;border:2px solid #00a4bd;border-radius:50%;width:21px;height:21px;text-align:center;line-height:17px">C</span>':
+        '<span style="font-size:10px;font-weight:700;color:#0c8b63;border:2px solid #0c8b63;border-radius:50%;width:22px;height:22px;text-align:center;line-height:18px">BK</span>';
+      return '<div class="integration">'+logo(item.logo)+'<span class="mode-indicator">'+middle+'</span><span class="dest">'+esc(item.name)+'</span><span class="chev">'+ic("right")+'</span></div>';
+    }
+    function serviceHTML(d){
+      if(active==="brt")return '<div class="routes"><button type="button" class="route-touch" id="serviceButton" aria-label="Koridor 1">'+badge("1")+'</button></div>';
+      if(active==="mrt")return '<div class="routes"><button type="button" class="route-touch" id="serviceButton" aria-label="Lin Utara–Selatan">'+mrt+'</button></div>';
+      return '<div class="routes" style="flex:1"><button type="button" class="lrt-route selected" aria-label="Lin Bekasi"><img src="../assets/lines/lrt-jabodebek-bk.svg" alt=""><span>Lin Bekasi</span></button><button type="button" class="lrt-route" aria-label="Lin Cibubur"><img src="../assets/lines/lrt-jabodebek-cb.svg" alt=""><span>Lin Cibubur</span></button></div>';
+    }
+    function render(){
+      const d=demos[active];
+      $("popup").classList.remove("hidden");$("sheet").hidden=true;$("sourcePanel").hidden=true;
+      document.querySelectorAll("[data-demo]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.demo===active)));
+      $("contextRoute").textContent=d.route;$("lineDot").style.background=d.lineColor;
+      const stat=d.status.map((s,i)=>'<span class="pill '+(s==="Terminus"?"term":"")+'">'+esc(s)+'</span>').join("");
+      $("popupMain").innerHTML=
+        '<div class="identity"><div class="identity-top"><span class="type">'+d.type+'</span><div class="actions">'+
+        '<a class="action" aria-label="Google Maps" title="Google Maps" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(d.latitude+","+d.longitude)+'">'+ic("pin")+'</a>'+
+        '<button class="action" type="button" id="showSource" aria-label="Sumber Data" aria-expanded="false" title="Sumber Data">'+ic("info")+'</button>'+
+        '<button class="action" type="button" id="closePopup" aria-label="Tutup popup" title="Tutup popup">'+ic("close")+'</button>'+
+        '</div></div><h2 class="station-name">'+esc(d.name)+'</h2><div class="pills">'+stat+'<span class="pill meta">· '+esc(d.meta)+'</span></div></div>'+
+        (d.role?'<div class="servicing"><span>Pelayanan penumpang</span><strong>'+esc(d.role)+'</strong></div>':'')+
+        '<div class="service"><h3 class="label">'+esc(d.label)+'</h3>'+serviceHTML(d)+'</div>'+
+        '<div class="integrations"><h3 class="label">Integrasi</h3><div class="integration-list">'+d.integrations.map(integrationHTML).join("")+'</div></div>';
+      $("popupFooter").innerHTML=
+        (d.nav.prev?'<button type="button" class="next prev" id="goPrev">'+ic("left")+'<span class="navstack"><small>SEBELUMNYA</small><strong>'+esc(d.nav.prev)+'</strong></span></button>':'')+
+        '<button type="button" class="next" id="goNext"><span class="navstack"><small>BERIKUTNYA</small><strong>'+esc(d.nav.next)+'</strong></span>'+ic("right")+'</button>';
+      $("sourcePanel").innerHTML='<strong>Sumber Data</strong><p>'+esc(d.source)+'</p>';
+      $("popupMain").scrollTop=0;
+      $("showSource").onclick=()=>{
+        $("sourcePanel").hidden=!$("sourcePanel").hidden;
+        $("showSource").setAttribute("aria-expanded",String(!$("sourcePanel").hidden));
+      };
+      $("closePopup").onclick=()=>{$("popup").classList.add("hidden");};
+      ["goPrev","goNext","serviceButton"].forEach(id=>{if($(id))$(id).onclick=()=>toast("Preview tata letak: navigasi lengkap tersedia di WebGIS utama.");});
+      document.querySelectorAll(".lrt-route").forEach(btn=>btn.onclick=()=>{
+        document.querySelectorAll(".lrt-route").forEach(x=>x.classList.remove("selected"));
+        btn.classList.add("selected");
+        toast("Kartu layanan dipilih (simulasi UI).");
+      });
+    }
+    function choose(key){
+      if(!demos[key])return;
+      active=key;render();redrawRoute();
+      history.replaceState(null,"","#"+key);
+    }
+    function toast(message){
+      clearTimeout(lastToast);$("toast").textContent=message;$("toast").hidden=false;
+      lastToast=setTimeout(()=>$("toast").hidden=true,2700);
+    }
+    function sheet(title,message,withButtons){
+      $("popup").classList.add("hidden");
+      $("sheet").hidden=false;
+      $("sheet").innerHTML='<h3>'+esc(title)+'</h3><p>'+esc(message)+'</p>'+
+        (withButtons?'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-sheet="brt">Blok M</button><button type="button" data-sheet="mrt">MRT Dukuh Atas</button><button type="button" data-sheet="lrt">LRT Dukuh Atas</button></div>':'')+
+        '<button type="button" id="showAgain" style="margin-top:9px">Kembali ke Popup</button>';
+      $("sheet").querySelector("#showAgain").onclick=()=>{ $("sheet").hidden=true;$("popup").classList.remove("hidden");};
+      $("sheet").querySelectorAll("[data-sheet]").forEach(x=>x.onclick=()=>choose(x.dataset.sheet));
+    }
+    document.querySelectorAll("[data-demo]").forEach(b=>b.onclick=()=>choose(b.dataset.demo));
+    $("menu").onclick=$("choose").onclick=()=>sheet("Pilih contoh moda","Pilih salah satu stasiun/halte untuk membandingkan proporsi popup mobile.",true);
+    $("detail").onclick=()=>sheet("Panel Detail — konsep mobile","Popup dan panel Detail ditampilkan bergantian. Ini preview desain saja; jaringan dan fungsi panel produksi tidak diubah.",false);
+    $("about").onclick=$("info").onclick=()=>sheet("Tentang Preview D5.14","Preview ini menggunakan contoh atribut halte/stasiun dan geometri rute dari GeoJSON WebGIS. Tata letak popup adalah rancangan baru, bukan popup produksi.",false);
+    $("basemap").onclick=()=>{
+      map.removeLayer(currentTiles);osm=!osm;currentTiles=(osm?street:gray).addTo(map);
+      toast(osm?"Peta dasar: OpenStreetMap":"Peta dasar: Esri World Gray Canvas");
+    };
+    $("center").onclick=()=>{const d=demos[active];map.setView([d.latitude,d.longitude],15);};
+    $("fit").onclick=()=>{if(layer && layer.getBounds().isValid())map.fitBounds(layer.getBounds(),{padding:[25,25],maxZoom:16});};
+    $("zoomIn").onclick=()=>map.zoomIn();$("zoomOut").onclick=()=>map.zoomOut();
+    $("search").onsubmit=e=>{
+      e.preventDefault();let q=$("query").value.toLowerCase().trim();
+      if(q.includes("blok")||q.includes("brt")||q.includes("koridor"))choose("brt");
+      else if(q.includes("mrt")||q.includes("bni"))choose("mrt");
+      else if(q.includes("lrt")||q.includes("bsi"))choose("lrt");
+      else toast("Preview mendukung Blok M, Dukuh Atas BNI dan Dukuh Atas BSI.");
+    };
+    document.addEventListener("keydown",e=>{
+      if(e.key==="Escape"){
+        if(!$("sourcePanel").hidden){$("sourcePanel").hidden=true;$("showSource")?.setAttribute("aria-expanded","false");}
+        else if(!$("sheet").hidden){$("sheet").hidden=true;$("popup").classList.remove("hidden");}
+      }
+    });
+    document.addEventListener("click",e=>{
+      const panel=$("sourcePanel");
+      if(!panel.hidden && !$("showSource").contains(e.target) && !panel.contains(e.target)){
+        panel.hidden=true;$("showSource").setAttribute("aria-expanded","false");
+      }
+    });
+    choose(["brt","mrt","lrt"].includes(location.hash.slice(1))?location.hash.slice(1):"brt");
+    window.addEventListener("resize",()=>map.invalidateSize());
+  })();
+  </script>
+</body>
+</html>
