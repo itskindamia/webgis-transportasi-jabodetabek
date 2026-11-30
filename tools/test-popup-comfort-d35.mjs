@@ -119,6 +119,9 @@ test("D3.5 bidirectional route text is presentation-only and mobile popup remain
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => document.getElementById("tlMapContext").textContent === routeSelect.selectedOptions[0].text);
   const popup = page.locator(".leaflet-popup .stop-popup-ui");
+  // The DOM utility rail is relocated on media-query transition. Wait for
+  // that change rather than measuring before matchMedia handlers run.
+  await popup.locator(".tl-mobile-popup-header-actions").waitFor({ state: "visible" });
   assert.equal(await popup.locator(".tl-integration-more-note").isVisible(), false,
     "the desktop-only integration remainder stays hidden on mobile");
   const rows = popup.locator(".integration-place-row");
