@@ -80,6 +80,10 @@ test("mobile popup utility icons stay tappable and source disclosure stays usabl
   const {page,context,errors}=await openLayout(browser,390,844);
   t.after(() => context.close());
   await openStop(page,"BRT","BRT_01","BRT001");
+  // Leaflet animates the camera/popup together; measure the final hit target
+  // after the camera settles, not during transient CSS zoom transforms.
+  await page.waitForFunction(() => !map._animatingZoom && !(map._panAnim?._inProgress));
+  await page.waitForTimeout(450);
   const actions=await page.locator(".leaflet-popup .stop-popup-action-row").evaluate(row=>{
     const link=row.querySelector(".stop-popup-maps-link");
     const disclosure=row.querySelector(".stop-source-summary");
@@ -90,8 +94,10 @@ test("mobile popup utility icons stay tappable and source disclosure stays usabl
     };
   });
   assert.ok(actions.mapLink?.startsWith("https://"));
-  assert.ok(actions.mapButton?.height>=44 && actions.mapButton?.width>=44);
-  assert.ok(actions.sourceButton?.height>=44 && actions.sourceButton?.width>=44);
+  assert.ok(actions.mapButton?.height>=43.5 && actions.mapButton?.width>=43.5,
+    "map icon must be 44px (allow subpixel rect rounding): "+JSON.stringify(actions.mapButton));
+  assert.ok(actions.sourceButton?.height>=43.5 && actions.sourceButton?.width>=43.5,
+    "source icon must be 44px (allow subpixel rect rounding): "+JSON.stringify(actions.sourceButton));
   await page.locator(".leaflet-popup .stop-source-summary").click();
   assert.equal(await page.locator(".leaflet-popup .stop-source-card").getAttribute("open"),"");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
