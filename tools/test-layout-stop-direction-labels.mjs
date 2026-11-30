@@ -61,3 +61,43 @@ test("direction labels follow REGULAR route endpoints and another BRT corridor",
   assert.equal(other.find(row => row.name === "Senen Raya")?.destination, "Arah JIS");
   assert.deepEqual(errors, []);
 });
+
+for (const [width, height] of [[320, 568], [390, 844], [1366, 900]]) {
+  test(`one-way BRT Transit stays on the right without redundant arrow at ${width}x${height}`, async t => {
+    const { page, context, errors } = await openLayout(browser, width, height);
+    t.after(() => context.close());
+    await chooseRoute(page, "BRT_12");
+
+    const row = page.locator("#stopList .stop-list-item").filter({
+      has: page.locator(".stop-list-name", { hasText: "Penjaringan" })
+    }).first();
+    assert.equal(await row.locator(".stop-list-direction-caption").textContent().then(s => s.trim()), "Arah Pluit");
+    assert.equal(await row.locator(".stop-role.is-transit").textContent().then(s => s.trim()), "Transit");
+    assert.equal(await row.locator(".stop-direction-arrow").isVisible(), false,
+      "sidebar direction arrow must be hidden when explicit text is present");
+    const placement = await row.evaluate(el => {
+      const bounds = selector => el.querySelector(selector)?.getBoundingClientRect();
+      const wrap = el.getBoundingClientRect();
+      const name = bounds(".stop-list-name");
+      const role = bounds(".stop-role.is-transit");
+      const caption = bounds(".stop-list-direction-caption");
+      const badges = bounds(".stop-list-badges");
+      return {
+        row: { right: wrap.right, height: wrap.height },
+        name: { top: name.top, right: name.right },
+        role: { top: role.top, right: role.right, left: role.left },
+        caption: { bottom: caption.bottom },
+        badges: { top: badges.top, right: badges.right, left: badges.left }
+      };
+    });
+    assert.ok(placement.role.left >= placement.name.right - 2,
+      "Transit badge must be placed to the right of stop name");
+    assert.ok(placement.role.top < placement.caption.bottom,
+      "Transit badge must share the name/destination row rather than begin underneath");
+    assert.ok(placement.badges.right <= placement.row.right + 1,
+      "Transit badge must remain inside stop row");
+    assert.ok(placement.row.height < 78, "one-way Transit stop must not gain a separate metadata row");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    assert.deepEqual(errors, []);
+  });
+}
