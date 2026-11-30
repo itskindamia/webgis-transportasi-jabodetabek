@@ -261,7 +261,8 @@ async function assertCorridorIcons(icons, expectedNumbers, { outlined = false } 
   assert.deepEqual(layers.map(layer => layer.number).sort(), [...expectedNumbers].sort());
   for (const layer of layers) {
     assert.ok(layer.source.endsWith(`/assets/lines/transjakarta-${layer.number}.png`));
-    assert.deepEqual([layer.width, layer.height], [322, 323]);
+    assert.ok(layer.width >= 256 && layer.height >= 256, `high-resolution icon ${layer.number}`);
+    assert.ok(Math.abs(layer.width - layer.height) <= 2, `near-square icon ${layer.number}`);
     assert.equal(layer.pointerEvents, "none");
     assert.equal(layer.hidden, "true");
     if (outlined) assert.notEqual(layer.clipPath, "none", "leave the inset badge outline visible");
@@ -304,7 +305,12 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     await waitForStation(page, asean);
     const integration = popup.locator(".integration-place-row-button").filter({ has: page.locator(".tj-route-code") }).first();
     await assertNumeralOffset(integration.locator(".tj-route-code"), 0.5);
-    assert.equal(await integration.locator(".tj-route-icon").count(), 0);
+    const integrationCode = (await integration.locator(".tj-route-code").textContent()).trim();
+    if (/^(?:[1-9]|1[0-4])$/.test(integrationCode)) {
+      await assertCorridorIcons(integration.locator(".tj-route-icon"), [integrationCode]);
+    } else {
+      assert.equal(await integration.locator(".tj-route-icon").count(), 0);
+    }
     await integration.click();
     await page.waitForFunction(() => currentSelectedRouteId?.startsWith("BRT_") && currentSelectedStopKey);
 
@@ -318,6 +324,77 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     await assertCorridorIcons(line11.locator(".tj-route-icon"), ["11"]);
     await line11.click();
     await page.waitForFunction(() => currentSelectedRouteId === "BRT_11" && currentSelectedStopKey);
+    assert.deepEqual(errors, []);
+  });
+}
+
+
+const mainCorridors = Array.from({ length: 14 }, (_, i) => String(i + 1));
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`Transjakarta BRT 1–14 icon coverage, numeric fallback and shared placements at ${width}×${height}`, async t => {
+    const { page, context, errors } = await openLayout(browser, width, height);
+    t.after(() => context.close());
+    if (width < 768) await page.locator("#mobileBottomRouteButton").click();
+    await page.locator('[data-mode="BRT"]').click();
+    // Desktop exposes the full route list; mobile has a conditional route sheet.
+    // Verify direct renderer output in both viewports instead of requiring hidden
+    // or status-filtered routes to exist in the sidebar.
+    if (width >= 1024) {
+      await assertCorridorIcons(
+        page.locator('.tl-route-choice[data-route-id^="BRT_"] .tj-route-icon'),
+        mainCorridors
+      );
+    }
+    const fallback = await page.evaluate(() => Array.from({ length: 5 }, (_, i) => {
+      const code = String(i + 15);
+      const node = document.createElement("div");
+      node.innerHTML = buildBrtBadge(`BRT_${code}`);
+      return {
+        code,
+        iconCount: node.querySelectorAll(".tj-route-icon").length,
+        label: node.querySelector(".tj-route-code")?.textContent.trim()
+      };
+    }));
+    for (const item of fallback) {
+      assert.equal(item.iconCount, 0, `no unverified image for BRT ${item.code}`);
+      assert.equal(item.label, item.code);
+    }
+
+    const rendered = await page.evaluate(async () => {
+      const root = document.createElement("div");
+      root.style.cssText = "position:fixed;left:-3000px;top:0;pointer-events:none";
+      root.innerHTML = Array.from({ length: 14 }, (_, i) => {
+        const id = `BRT_${String(i + 1).padStart(2, "0")}`;
+        return `<div class="probe-route">${buildBrtBadge(id)}${buildSmallRouteBadge(id)}</div>`;
+      }).join("");
+      document.body.append(root);
+      try {
+        return await Promise.all([...root.querySelectorAll(".probe-route")].map(async (row, i) => ({
+          code: String(i + 1),
+          labels: [...row.querySelectorAll(".tj-route-code")].map(el => el.textContent.trim()),
+          icons: await Promise.all([...row.querySelectorAll(".tj-route-icon")].map(async icon => {
+            const css = getComputedStyle(icon);
+            const source = css.backgroundImage.match(/^url\("(.*)"\)$/)?.[1] || "";
+            const image = new Image(); image.src = source; await image.decode();
+            return { source, w: image.naturalWidth, h: image.naturalHeight,
+              hidden: icon.getAttribute("aria-hidden"), pointer: css.pointerEvents, fit: css.backgroundSize };
+          }))
+        })));
+      } finally { root.remove(); }
+    });
+    assert.equal(rendered.length, 14);
+    for (const row of rendered) {
+      assert.deepEqual(row.labels, [row.code, row.code]);
+      assert.equal(row.icons.length, 2);
+      for (const icon of row.icons) {
+        assert.ok(icon.source.endsWith(`/assets/lines/transjakarta-${row.code}.png`));
+        assert.ok(icon.w >= 256 && icon.h >= 256);
+        assert.equal(icon.hidden, "true");
+        assert.equal(icon.pointer, "none");
+        assert.equal(icon.fit, "contain");
+      }
+    }
     assert.deepEqual(errors, []);
   });
 }

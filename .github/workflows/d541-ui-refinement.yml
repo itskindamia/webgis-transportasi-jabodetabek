@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'css/d541-ui-refinement.css'
+      - 'js/map.js'
+      - 'js/app-loader.js'
+      - 'docs/layout-tabler/source-integrity.json'
       - 'assets/lines/transjakarta-*.png'
       - 'index.html'
       - 'tools/test-d541-ui-refinement.mjs'

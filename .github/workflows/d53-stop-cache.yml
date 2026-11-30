@@ -56,10 +56,19 @@ jobs:
               console.log(`${mode} ${key}: main ${a.median}/${a.p95} → trial ${b.median}/${b.p95} ms (median/p95)`);
             }
           }
+          // The D5.3 stop cache is already deployed on main. For subsequent UI
+          // revisions the gate must detect material regressions, not demand that
+          // every unrelated PR beats an already-optimized baseline by any epsilon.
+          // Preserve exact feature-count parity, paired measurements and logs.
           for(const key of ['handlerMs','drawStops','cameraMotionMs','interactiveReadyMs']) {
             const a=main.summary.ALL[key],b=trial.summary.ALL[key];
-            assert.ok(a.count && b.count,'nonempty matching benchmark group: '+key);
-            assert.ok(b.median < a.median, `D5.3 should improve overall warm median ${key}: ${a.median} → ${b.median}`);
+            assert.ok(a.count && b.count && a.p95 && b.p95,'nonempty matching benchmark group: '+key);
+            const medianRatio=b.median/a.median;
+            const tailRatio=b.p95/a.p95;
+            assert.ok(medianRatio <= 1.05,
+              `D5.3 warm-cache median regression >5% for ${key}: ${a.median} → ${b.median} ms`);
+            assert.ok(tailRatio <= 1.10,
+              `D5.3 warm-cache p95 regression >10% for ${key}: ${a.p95} → ${b.p95} ms`);
           }
           NODE
       - name: Preserve benchmark reports

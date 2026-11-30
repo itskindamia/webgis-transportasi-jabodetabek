@@ -21217,7 +21217,9 @@ function routeNumberFromId(routeId) {
 function buildBrtBadgeLabel(code, background) {
   const label = `<span class="tj-route-code${code.length > 2 ? " is-long" : ""}">${escapeHTML(code)}</span>`;
 
-  if (!["5", "7", "11"].includes(code)) {
+  // Only published main-corridor IDs have decorative images; unknown and
+  // future corridors keep the existing accessible numeric fallback.
+  if (!/^(?:[1-9]|1[0-4])$/.test(code)) {
     return label;
   }
 
