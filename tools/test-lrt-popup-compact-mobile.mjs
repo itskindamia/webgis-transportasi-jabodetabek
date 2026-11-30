@@ -62,9 +62,9 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844]]) {
         navHeight: nav?.getBoundingClientRect().height ?? 0
       };
     });
-    assert.ok(envelope.width >= Math.min(340, width - 44) &&
-      envelope.width <= Math.min(370, width),
-      "popup uses the wider mobile content envelope without overflowing");
+    assert.ok(envelope.width >= Math.min(330, width - 36) - 8 &&
+      envelope.width <= Math.min(330, width - 36) + 8,
+      "LRT popup width matches Leaflet's mobile cap without overflowing");
     assert.ok(envelope.height <= envelope.maxHeight + 3, "popup height is capped to preserve map context");
     assert.ok(envelope.scrollHeight > envelope.clientHeight, "long integration data uses the single scroll surface");
     assert.equal(envelope.serviceGridColumns, 2, "both LRT services stay side by side on portrait");
