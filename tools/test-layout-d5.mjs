@@ -37,6 +37,7 @@ for (const [index, width, height] of [[0, 1280, 720], [0, 1440, 900], [1, 1440, 
     assert.equal(state.covered, 0, "no transfer badge covered on the primary fixtures");
     assert.ok(state.labelsCovered <= state.nativeLabels);
     if (fixture.name === "sudirman-krl") assert.ok(state.nativeCovered > state.covered, "smart placement opens a blocked hit target");
+    await waitForCamera(page);
     const camera = await readSelection(page);
     await page.waitForTimeout(300);
     assert.deepEqual(await readSelection(page), camera, "presentation does not start another pan");
