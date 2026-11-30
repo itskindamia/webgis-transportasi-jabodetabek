@@ -35,7 +35,7 @@
   function replaceRouteMapValue(value, newValue) {
     const parts = String(value == null ? "" : value).split(";").map(s => s.trim())
       .filter(Boolean).filter(x => x.split(":")[0] !== ROUTE);
-    if (newValue !== null && newValue !== undefined && String(newValue).trim()) {
+    if (newValue !== null && newValue !== undefined && newValue !== 0 && String(newValue).trim()) {
       parts.push(ROUTE + ":" + newValue);
     }
     return parts.join(";");
