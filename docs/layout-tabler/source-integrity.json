@@ -5,7 +5,7 @@
     "data/brt_stop.geojson": "814a0589857e0629f06b848fab0af23804166b55396923376f8408d8907f5321",
     "data/rail_route.geojson": "5432ca4f826c2bc96ecc6a4e8f63be61700bf2a0459bfbac761a85dc33505d34",
     "data/rail_stop.geojson": "fe720e7d2f83b15d0d315ce781950c68d60f47bdb9f20b01f4c7113f4822dbf0",
-    "js/map.js": "921c5772e45e63a8acb0511ae8ac136ed068652c53d5e1e37f52b43c9ce830a0",
+    "js/map.js": "c749669d382dd8533ab15daafc407e3416b9744bc7c874b45797a816244f0062",
     "js/layout-concept.js": "7fd01a65b00f72fe56d59e589a65d0ae4ed4f6563eada0cab3b5cbc154293f5c",
     "css/style.css": "4f500ae2ab3c13f1da3aa8e3df1b627cef8e4adaf1975c4fe3968d619f7e91ff",
     "css/layout-concept.css": "9abadb8a1f7317006cae2441d406f2e8ddc5b85721d1d63c0531d789cb04c119",
@@ -103,41 +103,47 @@
   ],
   "approvedChanges": {
     "js/map.js": {
-      "scope": "Use original Commons SVG badges for LRT Jabodebek CB and BK instead of PNG",
-      "baselineCommit": "6b404c9f0e7bab70b0bd856a8b8256a9c3e8adb5",
-      "baselineSha256": "a76404248b2bbb2e1e152072ce96eef0be1910953f178f81c18ce14feaf0f755",
-      "reason": "Change four decorative asset paths only (two aliases per line). No GIS data, station membership, route navigation, geometry or interaction changes.",
+      "scope": "BRT one-way stop list captions from context-aware route direction",
+      "baselineCommit": "b022e21cc95d6e8db36d0d19e0a8a6dacfb1733b",
+      "baselineSha256": "921c5772e45e63a8acb0511ae8ac136ed068652c53d5e1e37f52b43c9ce830a0",
+      "reason": "Only show a secondary destination label under one-way BRT stop names, using selected CURRENT/REGULAR direction and existing sequence/arrow metadata. No geometry, route identifiers or relationships modified.",
       "previous": {
-        "scope": "Wikimedia main BRT corridor 1–14 visual badge fallback",
-        "baselineCommit": "02f3b8509d321fe33b3ffe14b48a392acd3b267b",
-        "baselineSha256": "5d8afd3ee84146f0639f3c7cc77eb7ea467adb2559c88e03111220bd9864f7ae",
-        "reason": "Expand only decorative corridor-icon coverage 5/7/11 → 1–14. No geometry, mode, route IDs, stop data or event changes.",
+        "scope": "Use original Commons SVG badges for LRT Jabodebek CB and BK instead of PNG",
+        "baselineCommit": "6b404c9f0e7bab70b0bd856a8b8256a9c3e8adb5",
+        "baselineSha256": "a76404248b2bbb2e1e152072ce96eef0be1910953f178f81c18ce14feaf0f755",
+        "reason": "Change four decorative asset paths only (two aliases per line). No GIS data, station membership, route navigation, geometry or interaction changes.",
         "previous": {
-          "scope": "D5.2.1 one-way BRT marker silhouette",
-          "baselineCommit": "8352c81de442853ab66dcd0c0c0ae650802b6b3a",
-          "baselineSha256": "9ff51423e0c23cf5ec0c1a03689efbbe77b22c1a064cc3e11d8a773852c65c31",
-          "reason": "Change the marker SVG and anchor its centered viewBox. The D5.2 bearing calculation, eligibility, visibility and separate stop hit target are preserved.",
+          "scope": "Wikimedia main BRT corridor 1–14 visual badge fallback",
+          "baselineCommit": "02f3b8509d321fe33b3ffe14b48a392acd3b267b",
+          "baselineSha256": "5d8afd3ee84146f0639f3c7cc77eb7ea467adb2559c88e03111220bd9864f7ae",
+          "reason": "Expand only decorative corridor-icon coverage 5/7/11 → 1–14. No geometry, mode, route IDs, stop data or event changes.",
           "previous": {
-            "scope": "D5.24 runtime layer reuse, lazy stop popups and in-flight station navigation (PR #49)",
-            "baselineCommit": "9e3b2f03462f9664be0300bebc075fa5ea70ffbb",
-            "baselineSha256": "e1bad75a418efc6217e2eb1927721eb2901cd7727ae394a48ac736699f7107ff",
-            "reason": "Pin the approved engine revision and independently protect the baseline geometry selection, identifiers, status classification and integration resolvers. All four GeoJSON and other legacy digests remain pinned.",
+            "scope": "D5.2.1 one-way BRT marker silhouette",
+            "baselineCommit": "8352c81de442853ab66dcd0c0c0ae650802b6b3a",
+            "baselineSha256": "9ff51423e0c23cf5ec0c1a03689efbbe77b22c1a064cc3e11d8a773852c65c31",
+            "reason": "Change the marker SVG and anchor its centered viewBox. The D5.2 bearing calculation, eligibility, visibility and separate stop hit target are preserved.",
             "previous": {
-              "scope": "D3.5 Transjakarta badge presentation",
-              "baselineSha256": "c2aee42c62474fe26aa5cd1d08b48cf9b7e4535d17f44159cd95c073192a4321",
-              "reason": "Wrap the existing BRT corridor code in a shared presentation label for proportional sizing and readable contrast. Geometry, data, status, and selection or integration logic are unchanged.",
+              "scope": "D5.24 runtime layer reuse, lazy stop popups and in-flight station navigation (PR #49)",
+              "baselineCommit": "9e3b2f03462f9664be0300bebc075fa5ea70ffbb",
+              "baselineSha256": "e1bad75a418efc6217e2eb1927721eb2901cd7727ae394a48ac736699f7107ff",
+              "reason": "Pin the approved engine revision and independently protect the baseline geometry selection, identifiers, status classification and integration resolvers. All four GeoJSON and other legacy digests remain pinned.",
               "previous": {
-                "scope": "Release D1–D4 at main c407d078 (baseline before D3.5)",
-                "baselineSha256": "99d6fcb012683287a77be33439670b1d12fb63522760e576f01a6faaafbd1467",
-                "reason": "Pin the exact main SHA-256 before D3.5 after the D3.2 and D4 release. The other protected source hashes remain pinned.",
+                "scope": "D3.5 Transjakarta badge presentation",
+                "baselineSha256": "c2aee42c62474fe26aa5cd1d08b48cf9b7e4535d17f44159cd95c073192a4321",
+                "reason": "Wrap the existing BRT corridor code in a shared presentation label for proportional sizing and readable contrast. Geometry, data, status, and selection or integration logic are unchanged.",
                 "previous": {
-                  "scope": "Issue #35",
-                  "baselineSha256": "b834672903007050f3f6d81b46fd1c9760e91bfc051820e09d9be72126c02eb9",
-                  "reason": "Gate bound stop popups before opening in Panel mode and share existing station action handlers with the Detail card.",
+                  "scope": "Release D1–D4 at main c407d078 (baseline before D3.5)",
+                  "baselineSha256": "99d6fcb012683287a77be33439670b1d12fb63522760e576f01a6faaafbd1467",
+                  "reason": "Pin the exact main SHA-256 before D3.5 after the D3.2 and D4 release. The other protected source hashes remain pinned.",
                   "previous": {
-                    "scope": "A01 only; PR #1",
-                    "baselineSha256": "b15b1a2445fc5b9f601e7d72ee28b07839933d6a406d3ac0eb3addf2e158ddac",
-                    "reason": "Existing A01 restoreOnly fix plus restoration of the existing Tabler capture/restore state after redraw. All other protected hashes are unchanged."
+                    "scope": "Issue #35",
+                    "baselineSha256": "b834672903007050f3f6d81b46fd1c9760e91bfc051820e09d9be72126c02eb9",
+                    "reason": "Gate bound stop popups before opening in Panel mode and share existing station action handlers with the Detail card.",
+                    "previous": {
+                      "scope": "A01 only; PR #1",
+                      "baselineSha256": "b15b1a2445fc5b9f601e7d72ee28b07839933d6a406d3ac0eb3addf2e158ddac",
+                      "reason": "Existing A01 restoreOnly fix plus restoration of the existing Tabler capture/restore state after redraw. All other protected hashes are unchanged."
+                    }
                   }
                 }
               }
