@@ -26453,8 +26453,20 @@ function getStopPopupOptions() {
   if (isMobileLayout()) {
 
     const sideMargin = 14;
-    const topReserved = 64;
     const bottomReserved = 84;
+    // The search field and route-context chip float above the map. Native
+    // Leaflet auto-pan must reserve their actual visible height so the
+    // popup's top-right touch targets never sit underneath those controls.
+    const mapBounds = document.getElementById("map")?.getBoundingClientRect();
+    const obscuredBottom = ["#globalSearchPanel", ".tl-map-caption"]
+      .map(selector => document.querySelector(selector))
+      .filter(element => element && element.getClientRects().length &&
+        getComputedStyle(element).visibility !== "hidden")
+      .reduce((bottom, element) => Math.max(bottom, element.getBoundingClientRect().bottom), 0);
+    const topReserved = Math.min(
+      Math.max(120, viewportHeight - bottomReserved - 218),
+      Math.max(64, Math.ceil(obscuredBottom - (mapBounds?.top ?? 0) + 16))
+    );
 
     const availableWidth =
       Math.max(
