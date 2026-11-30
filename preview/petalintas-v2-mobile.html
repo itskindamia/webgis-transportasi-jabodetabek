@@ -34,8 +34,8 @@
     .map-action{width:41px;height:41px;border-radius:11px;background:#fff;box-shadow:var(--shadow);border:1px solid #e8eef0;color:var(--navy);font-size:21px;font-weight:500;display:grid;place-items:center}
     .state-pill{position:absolute;z-index:750;top:138px;left:12px;display:flex;align-items:center;gap:7px;padding:7px 10px;background:#ffffffec;border-radius:9px;box-shadow:0 3px 12px #1c3e5620;font-size:11px;color:#48606e;font-weight:700;max-width:calc(100% - 80px)}
     .state-pill i{background:#17a06f;border-radius:50%;height:7px;width:7px;flex:none}
-    .sheet{position:absolute;bottom:0;left:0;right:0;z-index:1000;height:219px;display:flex;flex-direction:column;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -9px 32px #203c4c25;transition:height .25s ease;overflow:hidden}
-    .sheet.expanded{height:min(69%,580px)}.grip-button{flex:none;width:100%;border:0;background:transparent;padding:8px 0 5px;display:grid;place-items:center}
+    .sheet{position:absolute;bottom:0;left:0;right:0;z-index:1000;height:180px;display:flex;flex-direction:column;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -9px 32px #203c4c25;transition:height .25s ease;overflow:hidden}
+    .sheet.expanded{height:auto;max-height:min(69%,580px)}.sheet.expanded .sheet-body{flex:0 1 auto}.sheet.expanded.full-list{height:min(69%,580px)}.sheet.expanded.full-list .sheet-body{flex:1 1 auto}.grip-button{flex:none;width:100%;border:0;background:transparent;padding:8px 0 5px;display:grid;place-items:center}
     .grip{width:37px;height:4px;background:#d2dce0;border-radius:5px}
     .sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:7px 17px 17px}
     .eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#6a8791;font-weight:700}.headrow{display:flex;align-items:flex-start;gap:10px;margin-top:4px}
@@ -47,13 +47,13 @@
     .item .symbol{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#edf7f7;color:var(--teal);font-weight:700;flex:none}
     .item strong{display:block;font-size:13px}.item small{display:block;font-size:11px;color:var(--muted);margin-top:3px}.item .arr{margin-left:auto;font-size:20px;color:#9ab0bb}
     .note{padding:11px 12px;margin-top:13px;background:#f1f6f7;border:1px solid #e2ebef;border-radius:11px;font-size:12px;line-height:1.55;color:#4f6875}
-    .loading{margin-top:8px;font-size:12px;color:#627681}.bottomnav{flex:none;height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);z-index:1200;background:#fff;border-top:1px solid #e1e8ec;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+    .integration-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.integration-tag{display:inline-flex;align-items:center;min-height:28px;padding:5px 9px;background:#fff;border:1px solid #d6e7e8;border-radius:8px;font-size:12px;color:#265b65}.loading{margin-top:8px;font-size:12px;color:#627681}.bottomnav{flex:none;height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);z-index:1200;background:#fff;border-top:1px solid #e1e8ec;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
     .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#70838c;font-size:11px;font-weight:700}
     .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .tab[aria-selected=true]{color:var(--teal)}.tab[aria-selected=true] svg{stroke-width:2.4}
     .legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--teal)}
     .faded{color:#6c7c87;font-size:12px;margin:5px 0}
-    @media (min-width:760px){.app{max-width:540px;margin:0 auto;border-left:1px solid #dce5e9;border-right:1px solid #dce5e9;box-shadow:0 0 50px #16375017}.sheet.expanded{height:min(63%,540px)}}
+    @media (min-width:760px){.app{max-width:540px;margin:0 auto;border-left:1px solid #dce5e9;border-right:1px solid #dce5e9;box-shadow:0 0 50px #16375017}.sheet.expanded{max-height:min(63%,540px)}.sheet.expanded.full-list{height:min(63%,540px)}}
     @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
   </style>
 </head>
@@ -114,7 +114,7 @@
   var cache={},map=null,lines=null,markers=null;
   var sheet=document.getElementById("sheet"),sheetBody=document.getElementById("sheetBody"),results=document.getElementById("results"),search=document.getElementById("search"),pill=document.getElementById("statePill");
   function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-  function expand(value){state.expanded=!!value;sheet.classList.toggle("expanded",state.expanded);document.getElementById("toggleSheet").setAttribute("aria-expanded",String(state.expanded));}
+  function expand(value){state.expanded=!!value;sheet.classList.toggle("expanded",state.expanded);sheet.classList.toggle("full-list",state.expanded && state.view==="stops");document.getElementById("toggleSheet").setAttribute("aria-expanded",String(state.expanded));}
   function setView(view){state.view=view;state.stop=null;document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.view===view))});expand(view!=="map");paintSheet()}
   function status(msg){pill.querySelector("span").textContent=msg}
   function safeLines(p){return String(p&&p.LINES||p&&p.ROUTES||"").split(/[;,]/).map(function(x){return x.trim()})}
@@ -127,7 +127,8 @@
   }
   function relevantStop(f,mode){var p=f.properties||{};return p.STATUS==="Eksisting" && safeLines(p).includes(modes[mode].id)}
   function stopName(f){var p=f.properties||{};return p.DISPLAY_NM||p.STOP_NAME||"Halte / Stasiun"}
-  function stopSub(f){var p=f.properties||{};return p.DIR_MAP?String(p.DIR_MAP).replace(/^BRT_01:/,"Arah "):p.MODE||""}
+  function stopSub(f){var p=f.properties||{};return p.DIR_MAP?String(p.DIR_MAP).replace(/^BRT_01:/,"Arah "):modes[state.mode].sub.split(" · ")[0]}
+  function integrationLabels(p){return String(p.INT_NM||"").split(";").map(function(raw){var split=raw.indexOf(":");if(split<0)return raw.trim();var code=raw.slice(0,split),name=raw.slice(split+1).trim();if(!name)return "";var type=/^MRT/.test(code)?"MRT":/^LRT/.test(code)?"LRT":/^KRL/.test(code)?"KRL":/^BRT/.test(code)?"Transjakarta":code==="TERMINAL"?"Terminal":"";return (type==="Terminal" && /^Terminal\b/i.test(name))?name:(type?type+" · "+name:name)}).filter(Boolean).slice(0,6)}
   function draw(mode){
     var order=++state.request,m=modes[mode];
     state.mode=mode;state.stop=null;state.features=[];
@@ -165,9 +166,9 @@
   function selectStop(f){
     state.view="stop";state.stop=f;expand(true);
     document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.view==="map"))});
-    var c=f.geometry.coordinates;map.setView([c[1],c[0]],Math.max(map.getZoom(),16),{animate:true});
-    setTimeout(function(){map.panBy([0,Math.min(130,Math.round(map.getSize().y*.18))],{animate:true,duration:.3})},250);
+    var c=f.geometry.coordinates;map.setView([c[1],c[0]],Math.max(map.getZoom(),16),{animate:false});
     clearSearch();paintSheet();
+    requestAnimationFrame(function(){if(state.stop!==f)return;var mapHeight=map.getSize().y;var sheetHeight=sheet.getBoundingClientRect().height;var stageTop=document.querySelector(".stage").getBoundingClientRect().top;var chipBottom=document.querySelector(".chips").getBoundingClientRect().bottom-stageTop;var visibleBottom=mapHeight-sheetHeight;var desired=chipBottom+Math.max(22,(visibleBottom-chipBottom)/2);var delta=Math.max(0,Math.round(mapHeight/2-desired));if(delta)map.panBy([0,delta],{animate:false})});
   }
   function paintSheet(){
     var m=modes[state.mode],html="",p=state.stop&&state.stop.properties||{};
@@ -175,7 +176,7 @@
       html='<div class="eyebrow">Jaringan terpilih · '+(state.features.length||"…")+' titik</div><div class="headrow"><h2>'+esc(m.title)+'</h2><span class="status">Eksisting</span></div><p class="subtitle">'+esc(m.sub)+'</p><div class="sheet-actions"><button class="primary" data-action="stops">Lihat halte / stasiun</button><button class="secondary" data-action="fit">Lihat jalur</button></div>';
     }else if(state.view==="stop"){
       html='<div class="eyebrow">'+esc(p.MODE||"Halte / Stasiun")+' · Titik terpilih</div><div class="headrow"><h2>'+esc(stopName(state.stop))+'</h2><span class="status">'+esc(p.STATUS||"Eksisting")+'</span></div><p class="subtitle">'+esc(stopSub(state.stop))+'</p>';
-      if(p.INTEGRASI)html+='<div class="note"><strong>Data integrasi:</strong> '+esc(p.INTEGRASI)+'<br>Hubungan fisik dan jalur berjalan kaki perlu diverifikasi secara terpisah.</div>';
+      if(p.INTEGRASI){var labels=integrationLabels(p);html+='<div class="note"><strong>Integrasi tercatat</strong>'+(labels.length?'<div class="integration-tags">'+labels.map(function(label){return '<span class="integration-tag">'+esc(label)+'</span>'}).join("")+'</div>':'<p class="faded">Tujuan integrasi belum dirinci.</p>')+'<div class="faded" style="margin-top:9px">Jalur perpindahan fisik belum diverifikasi.</div></div>'};
       html+='<div class="sheet-actions" style="margin-top:12px"><button class="secondary" data-action="back">Kembali ke jalur</button><button class="primary" data-action="stops">Daftar titik</button></div>';
     }else if(state.view==="stops"){
       html='<div class="eyebrow">Daftar pemberhentian</div><div class="headrow"><h2>'+esc(m.title)+'</h2><span class="status">'+state.features.length+' titik</span></div><p class="subtitle">Pilih halte atau stasiun untuk melihat posisinya di peta. Duplikasi per arah tetap dipertahankan.</p><div class="list">';
