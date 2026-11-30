@@ -71,7 +71,7 @@ Sumber → Kredit aset visual** di dalam aplikasi.
 - **Berkas sumber:** https://gtfs.transjakarta.co.id/files/file_gtfs.zip
 - **Pernyataan sumber:** https://ppid.transjakarta.co.id/informasi/berkala
 - **Lisensi:** Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
-- **Perubahan oleh proyek ini:** ekstraksi dua pola perjalanan utama K12 (12-R04 dan 12-R03) dari `trips.txt`, `shapes.txt`, `stops.txt`, dan `stop_times.txt`, penyandian ulang koordinat dengan presisi 1e-5 derajat, konversi menjadi geometri/urutan arah A/B, dan pencocokan halte GTFS dengan ID internal WebGIS. Empat pola perjalanan alternatif dalam feed belum masuk tampilan uji coba.
+- **Perubahan oleh proyek ini:** ekstraksi keenam pola perjalanan K12 (12-R04, 12-R03, 12-R01, 12-R02, 12-P03, dan 12-L01) dari `trips.txt`, `shapes.txt`, `stops.txt`, dan `stop_times.txt`, penyandian ulang koordinat dengan presisi 1e-5 derajat, konversi menjadi geometri enam pola dan 39 platform GTFS, dengan pencocokan ID logis dan metadata integrasi dari WebGIS. Penyederhanaan format dilakukan sebelum deployment; berkas TXT GTFS tidak diproses ulang di browser.
 - **Tanggal snapshot:** 20 November 2026, berdasarkan waktu berkas dalam ZIP yang dipakai untuk pengujian. Dataset bukan posisi bus real-time.
 
 Transjakarta tidak mengesahkan hasil modifikasi atau WebGIS ini. Semua status, simbol, dan atribut non-operasional lainnya tetap ditentukan oleh proyek WebGIS.
