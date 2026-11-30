@@ -15,7 +15,7 @@
 .tl-app .tl-route-content #stopList .stop-list-direction-caption {
   display: block;
   max-width: 100%;
-  color: #69798b;
+  color: #58697c;
   font-family: "PT Sans", Arial, sans-serif;
   font-size: 10px;
   font-weight: 400;
@@ -85,4 +85,11 @@
   margin-left: auto !important;
   justify-content: flex-end !important;
   white-space: nowrap !important;
+}
+
+/* Improve readability of the small direction caption on compact screens. */
+@media (max-width: 767px) {
+  .tl-app .tl-route-content #stopList .stop-list-direction-caption {
+    font-size: 11px;
+  }
 }
