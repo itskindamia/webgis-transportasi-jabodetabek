@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#193650">
+  <meta name="description" content="Pratinjau mobile-first PetaLintas 2.0 untuk eksplorasi jaringan transportasi Jabodetabek.">
+  <title>PetaLintas 2.0 — Mobile Pilot</title>
+  <link rel="icon" href="../assets/icons/webgis.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    @font-face{font-family:PTSans;src:url("../assets/fonts/pt-sans-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+    :root{--navy:#193650;--teal:#087f8c;--ink:#223643;--muted:#627681;--line:#dbe4e9;--bg:#f7fafb;--shadow:0 8px 24px #17354b21;font-family:PTSans,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #e6a04b;outline-offset:2px}
+    .app{height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+    .header{height:62px;flex:none;display:flex;align-items:center;padding:8px 14px;gap:11px;background:#fff;border-bottom:1px solid #e6edef;z-index:1200}
+    .logo{width:38px;height:38px;border-radius:11px;background:var(--navy);color:white;display:grid;place-items:center;flex:none}
+    .brand{flex:1;min-width:0}.brand strong{display:block;color:var(--navy);font-size:20px;letter-spacing:-.55px;line-height:1.07}.brand small{display:block;margin-top:3px;letter-spacing:1.45px;font-size:9px;font-weight:700;color:#70848e}
+    .beta{border:1px solid #cee2e4;border-radius:8px;padding:5px 7px;color:var(--teal);font-size:10px;font-weight:700;white-space:nowrap}
+    .stage{position:relative;flex:1;min-height:0;background:#ecf1f4}
+    #map{position:absolute;inset:0;z-index:1;background:#e8eff0}
+    .leaflet-container{font-family:inherit!important}.leaflet-control-attribution{font-size:9px!important;line-height:1.4!important}.leaflet-control-container .leaflet-control-zoom{display:none}
+    .search-layer{position:absolute;z-index:850;left:12px;right:12px;top:12px;pointer-events:none}
+    .searchbox{height:47px;display:flex;align-items:center;background:#fff;box-shadow:var(--shadow);border:1px solid #edf1f2;border-radius:13px;pointer-events:auto;gap:10px;padding:0 13px}
+    .searchbox svg{color:#617783;flex:none}.searchbox input{min-width:0;flex:1;border:0;outline:0;background:none;font-size:14px;color:var(--ink)}
+    .searchbox input::placeholder{color:#83939b}.search-clear{border:0;background:#f0f5f7;color:#506a78;width:25px;height:25px;border-radius:50%;display:none}
+    .results{margin-top:6px;background:#fff;border:1px solid #e3ebef;border-radius:12px;box-shadow:var(--shadow);overflow:hidden;pointer-events:auto;max-height:240px;overflow-y:auto;display:none}
+    .result{display:block;width:100%;text-align:left;padding:10px 14px;border:0;border-bottom:1px solid #edf1f4;background:white;color:var(--ink);font-size:13px}
+    .result small{display:block;color:var(--muted);margin-top:2px}.result:last-child{border-bottom:0}
+    .chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:9px 1px 12px;pointer-events:auto}.chips::-webkit-scrollbar{display:none}
+    .chip{background:#fff;box-shadow:0 2px 9px #17354b14;border:1px solid #e3e9ec;border-radius:999px;height:34px;padding:0 13px;flex:none;color:#3c5969;font-weight:700;font-size:12px}
+    .chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+    .map-actions{position:absolute;z-index:825;right:12px;top:133px;display:flex;flex-direction:column;gap:8px}
+    .map-action{width:41px;height:41px;border-radius:11px;background:#fff;box-shadow:var(--shadow);border:1px solid #e8eef0;color:var(--navy);font-size:21px;font-weight:500;display:grid;place-items:center}
+    .state-pill{position:absolute;z-index:750;top:138px;left:12px;display:flex;align-items:center;gap:7px;padding:7px 10px;background:#ffffffec;border-radius:9px;box-shadow:0 3px 12px #1c3e5620;font-size:11px;color:#48606e;font-weight:700;max-width:calc(100% - 80px)}
+    .state-pill i{background:#17a06f;border-radius:50%;height:7px;width:7px;flex:none}
+    .sheet{position:absolute;bottom:0;left:0;right:0;z-index:1000;height:219px;display:flex;flex-direction:column;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -9px 32px #203c4c25;transition:height .25s ease;overflow:hidden}
+    .sheet.expanded{height:min(69%,580px)}.grip-button{flex:none;width:100%;border:0;background:transparent;padding:8px 0 5px;display:grid;place-items:center}
+    .grip{width:37px;height:4px;background:#d2dce0;border-radius:5px}
+    .sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:7px 17px 17px}
+    .eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#6a8791;font-weight:700}.headrow{display:flex;align-items:flex-start;gap:10px;margin-top:4px}
+    .headrow h2{margin:0;font-size:21px;line-height:1.2;color:var(--navy);flex:1}.headrow .status{border-radius:6px;background:#e9f6f1;color:#137455;padding:4px 7px;font-size:10px;white-space:nowrap}
+    .subtitle{color:#617681;font-size:13px;line-height:1.45;margin:6px 0 12px}
+    .sheet-actions{display:flex;gap:9px}.primary,.secondary{min-height:42px;border-radius:10px;padding:10px 13px;font-size:13px;font-weight:700;border:1px solid transparent}
+    .primary{background:var(--teal);color:#fff}.secondary{background:#edf3f5;border-color:#dae6e9;color:var(--navy)}.sheet-actions>*{flex:1}
+    .list{display:grid;gap:8px;margin-top:11px}.item{width:100%;display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--line);padding:11px 12px;border-radius:12px;text-align:left;color:var(--ink);min-height:56px}
+    .item .symbol{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#edf7f7;color:var(--teal);font-weight:700;flex:none}
+    .item strong{display:block;font-size:13px}.item small{display:block;font-size:11px;color:var(--muted);margin-top:3px}.item .arr{margin-left:auto;font-size:20px;color:#9ab0bb}
+    .note{padding:11px 12px;margin-top:13px;background:#f1f6f7;border:1px solid #e2ebef;border-radius:11px;font-size:12px;line-height:1.55;color:#4f6875}
+    .loading{margin-top:8px;font-size:12px;color:#627681}.bottomnav{flex:none;height:calc(66px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);z-index:1200;background:#fff;border-top:1px solid #e1e8ec;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+    .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#70838c;font-size:11px;font-weight:700}
+    .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .tab[aria-selected=true]{color:var(--teal)}.tab[aria-selected=true] svg{stroke-width:2.4}
+    .legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--teal)}
+    .faded{color:#6c7c87;font-size:12px;margin:5px 0}
+    @media (min-width:760px){.app{max-width:540px;margin:0 auto;border-left:1px solid #dce5e9;border-right:1px solid #dce5e9;box-shadow:0 0 50px #16375017}.sheet.expanded{height:min(63%,540px)}}
+    @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none"><circle cx="5" cy="21" r="2.5" stroke="white" stroke-width="2"/><circle cx="21" cy="5" r="2.5" stroke="white" stroke-width="2"/><path d="M7.5 21h6.5a4 4 0 0 0 0-8H10a4 4 0 0 1 0-8h8.5" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="brand"><strong>PetaLintas</strong><small>ATLAS TRANSPORTASI JABODETABEK</small></div>
+    <span class="beta">V2 PILOT</span>
+  </header>
+  <main class="stage" aria-label="Peta interaktif">
+    <div id="map" role="application" aria-label="Peta transportasi"></div>
+    <div class="search-layer">
+      <div class="searchbox">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.5 15.5 5 5" stroke-linecap="round"/></svg>
+        <input id="search" aria-label="Cari halte atau stasiun" placeholder="Cari halte atau stasiun..." autocomplete="off">
+        <button class="search-clear" id="clearSearch" aria-label="Hapus pencarian">×</button>
+      </div>
+      <div class="results" id="results" role="listbox" aria-label="Hasil pencarian"></div>
+      <div class="chips" aria-label="Pilih jaringan">
+        <button class="chip" data-mode="BRT" aria-pressed="true">Transjakarta 1</button>
+        <button class="chip" data-mode="MRT" aria-pressed="false">MRT</button>
+        <button class="chip" data-mode="LRT" aria-pressed="false">LRT</button>
+        <button class="chip" data-mode="KRL" aria-pressed="false">KRL</button>
+      </div>
+    </div>
+    <div class="state-pill" id="statePill"><i></i><span>Memuat jaringan...</span></div>
+    <div class="map-actions">
+      <button class="map-action" id="zoomIn" aria-label="Perbesar peta">+</button>
+      <button class="map-action" id="zoomOut" aria-label="Perkecil peta">−</button>
+      <button class="map-action" id="fit" aria-label="Tampilkan seluruh jalur" style="font-size:15px">⌖</button>
+    </div>
+    <section class="sheet" id="sheet" aria-label="Informasi jaringan">
+      <button class="grip-button" id="toggleSheet" aria-label="Perluas atau ringkas panel informasi" aria-expanded="false"><span class="grip"></span></button>
+      <div class="sheet-body" id="sheetBody" aria-live="polite"></div>
+    </section>
+  </main>
+  <nav class="bottomnav" aria-label="Navigasi PetaLintas">
+    <button class="tab" data-view="map" aria-selected="true"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Peta</button>
+    <button class="tab" data-view="networks" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/></svg>Jaringan</button>
+    <button class="tab" data-view="nodes" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M7 6l4 11M17 6l-4 11M7 5h10"/></svg>Simpul</button>
+    <button class="tab" data-view="about" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>Info</button>
+  </nav>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+  var modes={
+    BRT:{id:"BRT_01",title:"Koridor 1",sub:"Blok M ↔ Kota",color:"#c53645",type:"BRT"},
+    MRT:{id:"MRT_NS",title:"MRT Jakarta",sub:"Lin Utara–Selatan · Eksisting",color:"#ca2047",type:"MRT"},
+    LRT:{id:"LRT_JB_BK",title:"LRT Jabodebek",sub:"Lin Bekasi · Eksisting",color:"#417a9a",type:"LRT"},
+    KRL:{id:"KRL_CK",title:"Commuter Line",sub:"Lin Cikarang · Eksisting",color:"#2476b2",type:"KRL"}
+  };
+  var state={mode:"BRT",view:"map",expanded:false,stop:null,features:[],bounds:null,request:0};
+  var cache={},map=null,lines=null,markers=null;
+  var sheet=document.getElementById("sheet"),sheetBody=document.getElementById("sheetBody"),results=document.getElementById("results"),search=document.getElementById("search"),pill=document.getElementById("statePill");
+  function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function expand(value){state.expanded=!!value;sheet.classList.toggle("expanded",state.expanded);document.getElementById("toggleSheet").setAttribute("aria-expanded",String(state.expanded));}
+  function setView(view){state.view=view;state.stop=null;document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.view===view))});expand(view!=="map");paintSheet()}
+  function status(msg){pill.querySelector("span").textContent=msg}
+  function safeLines(p){return String(p&&p.LINES||p&&p.ROUTES||"").split(/[;,]/).map(function(x){return x.trim()})}
+  function readJson(path){if(!cache[path])cache[path]=fetch(path).then(function(r){if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).catch(function(e){delete cache[path];throw e});return cache[path]}
+  function load(mode){var rail=mode!=="BRT";return Promise.all([readJson(rail?"../data/rail_route.geojson":"../data/brt_route.geojson"),readJson(rail?"../data/rail_stop.geojson":"../data/brt_stop.geojson")])}
+  function relevantRoute(f,mode){
+    var p=f.properties||{},m=modes[mode];
+    if(mode==="BRT")return p.ID===m.id && String(p.GEOM_ID||"").includes("_REG_") && p.STATUS==="Eksisting";
+    return p.LINE_ID===m.id && p.STATUS==="Eksisting";
+  }
+  function relevantStop(f,mode){var p=f.properties||{};return p.STATUS==="Eksisting" && safeLines(p).includes(modes[mode].id)}
+  function stopName(f){var p=f.properties||{};return p.DISPLAY_NM||p.STOP_NAME||"Halte / Stasiun"}
+  function stopSub(f){var p=f.properties||{};return p.DIR_MAP?String(p.DIR_MAP).replace(/^BRT_01:/,"Arah "):p.MODE||""}
+  function draw(mode){
+    var order=++state.request,m=modes[mode];
+    state.mode=mode;state.stop=null;state.features=[];
+    document.querySelectorAll(".chip").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.mode===mode))});
+    status("Memuat "+m.title+"...");
+    paintSheet();
+    load(mode).then(function(data){
+      if(order!==state.request)return;
+      var routes=data[0].features.filter(function(f){return relevantRoute(f,mode)});
+      var stops=data[1].features.filter(function(f){return relevantStop(f,mode)});
+      state.features=stops;
+      if(lines)lines.remove();if(markers)markers.remove();
+      lines=L.geoJSON({type:"FeatureCollection",features:routes},{style:function(f){return {color:f.properties.COLOR||m.color,weight:4.5,opacity:.89,lineCap:"round"}}}).addTo(map);
+      markers=L.layerGroup().addTo(map);
+      stops.forEach(function(f){
+        if(!f.geometry||f.geometry.type!=="Point")return;
+        var c=f.geometry.coordinates;
+        var marker=L.circleMarker([c[1],c[0]],{radius:5.1,weight:2,color:m.color,fillColor:"#fff",fillOpacity:1});
+        marker.on("click",function(){selectStop(f)});marker.addTo(markers);
+      });
+      var b=lines.getBounds();if(!b.isValid() && markers.getLayers().length)b=L.featureGroup(markers.getLayers()).getBounds();
+      state.bounds=b.isValid()?b:null;
+      if(state.bounds)map.fitBounds(state.bounds.pad(.05),{paddingTopLeft:[25,120],paddingBottomRight:[25,260],maxZoom:15,animate:false});
+      status(stops.length+" titik · "+m.title);
+      paintSheet();
+    }).catch(function(e){
+      if(order!==state.request)return;
+      status("Data tidak berhasil dimuat");
+      sheetBody.innerHTML='<div class="eyebrow">GANGGUAN DATA</div><h2>Jaringan tidak tersedia</h2><p class="subtitle">Periksa koneksi internet lalu coba lagi.</p><button class="primary" id="retry">Muat ulang</button>';
+      var retry=document.getElementById("retry");if(retry)retry.addEventListener("click",function(){draw(mode)});
+      console.warn("PetaLintas pilot:",e);
+    });
+  }
+  function selectMode(mode){if(!modes[mode])return;state.view="map";document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.view==="map"))});expand(false);clearSearch();draw(mode)}
+  function selectStop(f){
+    state.view="stop";state.stop=f;expand(true);
+    document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.view==="map"))});
+    var c=f.geometry.coordinates;map.setView([c[1],c[0]],Math.max(map.getZoom(),16),{animate:true});
+    setTimeout(function(){map.panBy([0,Math.min(130,Math.round(map.getSize().y*.18))],{animate:true,duration:.3})},250);
+    clearSearch();paintSheet();
+  }
+  function paintSheet(){
+    var m=modes[state.mode],html="",p=state.stop&&state.stop.properties||{};
+    if(state.view==="map"){
+      html='<div class="eyebrow">Jaringan terpilih · '+(state.features.length||"…")+' titik</div><div class="headrow"><h2>'+esc(m.title)+'</h2><span class="status">Eksisting</span></div><p class="subtitle">'+esc(m.sub)+'</p><div class="sheet-actions"><button class="primary" data-action="stops">Lihat halte / stasiun</button><button class="secondary" data-action="fit">Lihat jalur</button></div>';
+    }else if(state.view==="stop"){
+      html='<div class="eyebrow">'+esc(p.MODE||"Halte / Stasiun")+' · Titik terpilih</div><div class="headrow"><h2>'+esc(stopName(state.stop))+'</h2><span class="status">'+esc(p.STATUS||"Eksisting")+'</span></div><p class="subtitle">'+esc(stopSub(state.stop))+'</p>';
+      if(p.INTEGRASI)html+='<div class="note"><strong>Data integrasi:</strong> '+esc(p.INTEGRASI)+'<br>Hubungan fisik dan jalur berjalan kaki perlu diverifikasi secara terpisah.</div>';
+      html+='<div class="sheet-actions" style="margin-top:12px"><button class="secondary" data-action="back">Kembali ke jalur</button><button class="primary" data-action="stops">Daftar titik</button></div>';
+    }else if(state.view==="stops"){
+      html='<div class="eyebrow">Daftar pemberhentian</div><div class="headrow"><h2>'+esc(m.title)+'</h2><span class="status">'+state.features.length+' titik</span></div><p class="subtitle">Pilih halte atau stasiun untuk melihat posisinya di peta. Duplikasi per arah tetap dipertahankan.</p><div class="list">';
+      state.features.slice(0,100).forEach(function(f,i){html+='<button class="item" data-stop="'+i+'"><span class="symbol">'+(i+1)+'</span><span><strong>'+esc(stopName(f))+'</strong><small>'+esc(stopSub(f))+'</small></span><span class="arr">›</span></button>'});
+      html+='</div>';
+    }else if(state.view==="networks"){
+      html='<div class="eyebrow">Pilih jaringan</div><div class="headrow"><h2>Jelajahi rute</h2></div><p class="subtitle">Pilot awal menggunakan empat lin dari dataset PetaLintas sekarang.</p><div class="list">';
+      Object.keys(modes).forEach(function(k){var o=modes[k];html+='<button class="item" data-pick="'+k+'"><span class="symbol" style="color:'+o.color+'">'+esc(k)+'</span><span><strong>'+esc(o.title)+'</strong><small>'+esc(o.sub)+'</small></span><span class="arr">›</span></button>'});
+      html+='</div>';
+    }else if(state.view==="nodes"){
+      html='<div class="eyebrow">Pilot konektivitas fisik</div><div class="headrow"><h2>Eksplorasi simpul</h2></div><p class="subtitle">Fokus ke kawasan transit. Polygon bangunan, akses masuk, dan pathways belum tersedia pada pilot ini.</p><div class="list"><button class="item" data-node="dukuh"><span class="symbol">◎</span><span><strong>Dukuh Atas</strong><small>Kawasan integrasi multimoda</small></span><span class="arr">›</span></button><button class="item" data-node="blokm"><span class="symbol">◎</span><span><strong>Blok M</strong><small>Halte BRT dan kawasan stasiun MRT</small></span><span class="arr">›</span></button></div><div class="note">Tahap selanjutnya: footprint fasilitas → pintu masuk → jalur pedestrian tervalidasi. Garis lurus bukan bukti akses fisik.</div>';
+    }else if(state.view==="node"){
+      html='<div class="eyebrow">Kawasan percontohan</div><div class="headrow"><h2>'+esc(state.node==="dukuh"?"Dukuh Atas":"Blok M")+'</h2></div><p class="subtitle">Peta diarahkan ke lokasi kawasan. Polygon bangunan dan koneksi fisik belum ditambahkan.</p><div class="sheet-actions"><button class="primary" data-action="nodes">Pilih kawasan lain</button><button class="secondary" data-action="fit">Lihat jaringan</button></div>';
+    }else if(state.view==="about"){
+      html='<div class="eyebrow">Tentang pratinjau</div><div class="headrow"><h2>PetaLintas 2.0</h2></div><p class="subtitle">Eksperimen mobile-first berbasis peta jaringan transportasi Jabodetabek.</p><div class="note"><strong>Data:</strong> GeoJSON dari repositori WebGIS saat ini.<br><strong>Belum tersedia:</strong> GTFS operasional lengkap, polygon fasilitas, navigasi pedestrian, dan informasi real-time.<br><strong>Status:</strong> Pratinjau pengembangan, bukan aplikasi perjalanan resmi.</div>';
+    }
+    sheetBody.innerHTML=html;
+  }
+  function clearSearch(){search.value="";results.style.display="none";results.innerHTML="";document.getElementById("clearSearch").style.display="none"}
+  function findStops(){
+    var q=search.value.trim().toLocaleLowerCase("id-ID");
+    document.getElementById("clearSearch").style.display=q?"block":"none";
+    if(q.length<2){results.style.display="none";return}
+    var found=state.features.map(function(f,i){return {f:f,i:i}}).filter(function(o){return stopName(o.f).toLocaleLowerCase("id-ID").includes(q)}).slice(0,7);
+    results.innerHTML=found.length?found.map(function(o){return '<button class="result" data-result="'+o.i+'" role="option">'+esc(stopName(o.f))+'<small>'+esc(stopSub(o.f))+'</small></button>'}).join(""):'<div class="result">Tidak ditemukan pada jaringan terpilih</div>';
+    results.style.display="block";
+  }
+  function focusNode(n){
+    state.node=n;var mode=n==="dukuh"?"MRT":"BRT",coords=n==="dukuh"?[-6.2028,106.8232]:[-6.2447,106.7978];
+    state.view="node";state.stop=null;expand(true);
+    document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.view==="nodes"))});
+    if(state.mode!==mode){draw(mode)}
+    map.setView(coords,16,{animate:true});paintSheet();
+  }
+  sheetBody.addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;
+    if(b.dataset.action==="stops"){state.view="stops";expand(true);paintSheet()}
+    else if(b.dataset.action==="fit"){if(state.bounds)map.fitBounds(state.bounds.pad(.05),{paddingTopLeft:[25,120],paddingBottomRight:[25,250]});setView("map")}
+    else if(b.dataset.action==="back")setView("map");
+    else if(b.dataset.action==="nodes")setView("nodes");
+    else if(b.dataset.pick)selectMode(b.dataset.pick);
+    else if(b.dataset.node)focusNode(b.dataset.node);
+    else if(b.dataset.stop!=null && state.features[Number(b.dataset.stop)])selectStop(state.features[Number(b.dataset.stop)]);
+  });
+  document.getElementById("toggleSheet").addEventListener("click",function(){expand(!state.expanded)});
+  document.querySelectorAll("[data-view]").forEach(function(b){b.addEventListener("click",function(){setView(b.dataset.view)})});
+  document.querySelectorAll("[data-mode]").forEach(function(b){b.addEventListener("click",function(){selectMode(b.dataset.mode)})});
+  document.getElementById("zoomIn").addEventListener("click",function(){map.zoomIn()});
+  document.getElementById("zoomOut").addEventListener("click",function(){map.zoomOut()});
+  document.getElementById("fit").addEventListener("click",function(){if(state.bounds)map.fitBounds(state.bounds.pad(.05),{paddingTopLeft:[25,120],paddingBottomRight:[25,250]})});
+  document.getElementById("clearSearch").addEventListener("click",function(){clearSearch();search.focus()});
+  search.addEventListener("input",findStops);
+  results.addEventListener("click",function(e){var b=e.target.closest("[data-result]");if(b && state.features[Number(b.dataset.result)])selectStop(state.features[Number(b.dataset.result)])});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")clearSearch()});
+  if(typeof L==="undefined"){status("Peta gagal dimuat");sheetBody.textContent="Leaflet tidak dapat dimuat. Periksa koneksi internet.";return}
+  map=L.map("map",{zoomControl:false,preferCanvas:true,attributionControl:true}).setView([-6.218,106.825],12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  setView("map");draw("BRT");
+})();
+</script>
+</body>
+</html>
