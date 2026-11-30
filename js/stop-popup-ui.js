@@ -187,41 +187,51 @@
       if (content.matches(":popover-open")) content.hidePopover();
       details.open = false;
       content.removeAttribute("popover");
+      trigger.setAttribute("aria-expanded", "false");
       return;
     }
     if (!("showPopover" in content)) return;
     content.setAttribute("popover", "manual");
-    // buildStopPopup first enhances a detached <template> and serializes it.
-    // Never mark listeners as bound until the real popup is in the DOM:
-    // serialization preserves data attributes but discards event listeners.
-    if (!root.isConnected) return;
-    if (details.dataset.mobileSourceBound === "yes") return;
+    // A detached template gets serialized. Bind only after Leaflet has
+    // attached the real popup; otherwise listeners are lost on innerHTML.
+    if (!root.isConnected || details.dataset.mobileSourceBound === "yes") return;
     details.dataset.mobileSourceBound = "yes";
     const position = () => {
       const rect = trigger.getBoundingClientRect();
       const width = Math.min(270, innerWidth - 32);
       const left = Math.max(12, Math.min(innerWidth - width - 12, rect.right - width));
-      const below = rect.bottom + 5;
-      const top = Math.min(below, innerHeight - Math.min(270, innerHeight * .42) - 12);
+      const height = Math.min(270, innerHeight * .42);
+      const top = Math.min(rect.bottom + 6, innerHeight - height - 12);
       content.style.left = left + "px";
       content.style.top = Math.max(8, top) + "px";
     };
-    details.addEventListener("toggle", () => {
-      trigger.setAttribute("aria-expanded", String(details.open));
-      if (!matchMedia("(max-width: 767px)").matches) {
-        if (content.matches(":popover-open")) content.hidePopover();
-        return;
-      }
-      if (details.open) {
+    const synchronize = () => {
+      const open = details.open && root.isConnected && matchMedia("(max-width: 767px)").matches;
+      trigger.setAttribute("aria-expanded", String(open));
+      if (open) {
         position();
         if (!content.matches(":popover-open")) content.showPopover();
       } else if (content.matches(":popover-open")) {
         content.hidePopover();
       }
+    };
+    // Prevent the browser's native <summary> default from racing a
+    // deferred toggle event with showPopover()/hidePopover().
+    trigger.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      details.open = !details.open;
+      synchronize();
     });
+    details.addEventListener("toggle", synchronize);
     content.addEventListener("keydown", event => {
-      if (event.key === "Escape") details.open = false;
+      if (event.key === "Escape") {
+        details.open = false;
+        synchronize();
+        trigger.focus({ preventScroll: true });
+      }
     });
+    synchronize();
   }
 
   // D5.11 — The same Maps link and native source disclosure move into
