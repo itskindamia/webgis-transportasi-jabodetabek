@@ -191,6 +191,10 @@
     }
     if (!("showPopover" in content)) return;
     content.setAttribute("popover", "manual");
+    // buildStopPopup first enhances a detached <template> and serializes it.
+    // Never mark listeners as bound until the real popup is in the DOM:
+    // serialization preserves data attributes but discards event listeners.
+    if (!root.isConnected) return;
     if (details.dataset.mobileSourceBound === "yes") return;
     details.dataset.mobileSourceBound = "yes";
     const position = () => {
