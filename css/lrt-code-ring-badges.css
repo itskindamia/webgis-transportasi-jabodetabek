@@ -32,30 +32,30 @@
 }
 
 /* Real line colours are copied from each route's COLOR in rail_route.geojson. */
-.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jabodebek-bk.png"]) {
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jabodebek-bk.png"]) {
   --lrt-code-ring: #006838;
 }
-.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jabodebek-bk.png"])::after {
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jabodebek-bk.png"])::after {
   content: "BK";
   font-size: clamp(8px, 42cqi, 11px);
 }
-.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jabodebek-cb.png"]) {
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jabodebek-cb.png"]) {
   --lrt-code-ring: #21409a;
 }
-.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jabodebek-cb.png"])::after {
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jabodebek-cb.png"])::after {
   content: "CB";
   font-size: clamp(8px, 42cqi, 11px);
 }
-.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jakarta-s.svg"]) {
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-s.svg"]) {
   --lrt-code-ring: #f26324;
 }
-.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jakarta-s.svg"])::after {
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-s.svg"])::after {
   content: "S";
 }
-.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jakarta-u.png"]) {
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-u.png"]) {
   --lrt-code-ring: #536170;
 }
-.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jakarta-u.png"])::after {
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-u.png"])::after {
   content: "U";
 }
 
