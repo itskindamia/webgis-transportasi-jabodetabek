@@ -1,0 +1,34 @@
+/* GTFS K12 six-pattern control — scoped, density aligned with D5. */
+.gtfs-k12-control { margin-block: 10px 12px; }
+.gtfs-k12-control .route-geometry-caption {
+  display: block;
+  margin-bottom: 6px;
+}
+.gtfs-k12-select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 34px;
+  border: 1px solid #cbd7df;
+  border-radius: 8px;
+  background-color: #fff;
+  color: #243d4e;
+  padding: 6px 27px 6px 9px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+.gtfs-k12-select:focus-visible {
+  outline: 2px solid #257ea3;
+  outline-offset: 2px;
+}
+.gtfs-k12-control .route-geometry-view-hint {
+  line-height: 1.45;
+  margin-top: 7px;
+}
+@media (max-width: 767px) {
+  .gtfs-k12-control { margin-block: 8px 10px; }
+  .gtfs-k12-select { min-height: 38px; font-size: 12px; }
+}
