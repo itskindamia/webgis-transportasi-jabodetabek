@@ -1,0 +1,67 @@
+/*
+  LRT line-code rings (visual overlay only).
+  Preserve original line <img>, fallback text, route switching, hit targets,
+  integration logic and protected map.js checksum.
+  Pseudo-elements are decorative; original accessible alt remains.
+*/
+.tl-app .rail-line-badge-wrap:has(> .rail-line-badge-image[src*="/lrt-"]) {
+  position: relative;
+}
+
+/* Make a white circular field on top of the existing line image. */
+.tl-app .rail-line-badge-wrap:has(> .rail-line-badge-image[src*="/lrt-"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid var(--lrt-code-ring, #536170);
+  border-radius: 50%;
+  background: #fff;
+  color: #1b2b3d;
+  font-family: "PT Sans", Arial, sans-serif;
+  font-size: clamp(9px, 50cqi, 12px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Real line colours are copied from each route's COLOR in rail_route.geojson. */
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jabodebek-bk.png"]) {
+  --lrt-code-ring: #006838;
+}
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jabodebek-bk.png"])::after {
+  content: "BK";
+  font-size: clamp(8px, 42cqi, 11px);
+}
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jabodebek-cb.png"]) {
+  --lrt-code-ring: #21409a;
+}
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jabodebek-cb.png"])::after {
+  content: "CB";
+  font-size: clamp(8px, 42cqi, 11px);
+}
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-s.svg"]) {
+  --lrt-code-ring: #f26324;
+}
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-s.svg"])::after {
+  content: "S";
+}
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-u.png"]) {
+  --lrt-code-ring: #536170;
+}
+.tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-u.png"])::after {
+  content: "U";
+}
+
+/* When a future LRT route has no image asset, retain its actual text fallback. */
+.tl-app .stop-popup-route-button[data-route-switch^="LRT_"] > .rail-line-badge-fallback {
+  border: 2.5px solid var(--lrt-line-color, #536170);
+  border-radius: 50%;
+  background: white;
+}
