@@ -1,0 +1,36 @@
+/* LRT line-code identity: coloured circular rings, matching the
+   compact 'Layanan kereta' visual language. Other modes are untouched. */
+.tl-app .rail-line-badge-wrap.lrt-code-badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 2.5px solid var(--lrt-badge-color, #536170);
+  border-radius: 50%;
+  background: #fff;
+  padding: 0;
+  color: #1b2b3d;
+  overflow: hidden;
+}
+
+.tl-app .lrt-code-badge__symbol {
+  display: block;
+  font-family: "PT Sans", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.tl-app .lrt-code-badge.is-double .lrt-code-badge__symbol {
+  font-size: 10px;
+  letter-spacing: -0.2px;
+}
+
+.tl-app .lrt-code-badge.is-triple .lrt-code-badge__symbol {
+  font-size: 8px;
+  letter-spacing: -0.35px;
+}
