@@ -100,8 +100,10 @@ try {
         await capture(page, penjaringan, "panel");
       } else {
         await page.locator("#tlMobileDetails").click();
-        await page.locator("#tlTabSelected").click();
-        assert.match(await page.locator("#selectedStopInfo .selected-stop-title").innerText(), /Penjaringan/);
+        await page.locator("#tlTabStops").click();
+        assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
+        assert.equal((await readSelection(page)).stop, penjaringan.key);
+        assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
         await waitForCamera(page, { realTiles: true });
         await capture(page, penjaringan, "panel");
       }
