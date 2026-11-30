@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - 'css/layout-tabler.css'
+      - 'css/lrt-code-ring-badges.css'
+      - 'tools/test-lrt-popup.mjs'
       - 'js/layout-tabler*.js'
       - 'js/map.js'
       - 'js/stop-direction-arrows.js'
