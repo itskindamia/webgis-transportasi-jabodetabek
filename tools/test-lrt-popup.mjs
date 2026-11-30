@@ -300,36 +300,27 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844], [768, 1024], 
 
 
 for (const [width, height] of [[390, 844], [1440, 900]]) {
-  test(`LRT BK/CB badges render colored letter rings without changing line assets at ${width}x${height}`, async t => {
+  test(`LRT BK/CB use real, loaded Wikimedia SVG badges without CSS text overlays at ${width}x${height}`, async t => {
     const { page, errors } = await app(t, width, height);
     await chooseLrt(page, "LRT_JB_BK");
     await selectStation(page, "LRTJB001");
     const badges = await page.locator(".lrt-popup .lrt-service-button .rail-line-badge-wrap")
       .evaluateAll(wrappers => wrappers.map(wrap => {
         const image = wrap.querySelector("img.rail-line-badge-image");
-        const pseudo = getComputedStyle(wrap, "::after");
         return {
           code: image?.alt?.trim(),
           source: image?.getAttribute("src"),
           loaded: image?.complete && image?.naturalWidth > 0,
-          visibleCode: pseudo.content.replace(/^["']|["']$/g, ""),
-          border: pseudo.borderTopWidth,
-          radius: pseudo.borderRadius,
-          pointerEvents: pseudo.pointerEvents,
-          background: pseudo.backgroundColor,
+          overlay: getComputedStyle(wrap, "::after").content,
           box: { width: wrap.getBoundingClientRect().width, height: wrap.getBoundingClientRect().height }
         };
       }));
     assert.deepEqual(badges.map(b => b.code).sort(), ["BK", "CB"]);
     for (const badge of badges) {
-      assert.equal(badge.visibleCode, badge.code);
-      assert.equal(badge.loaded, true, "existing LRT image asset remains accessible");
-      assert.ok(badge.source.includes("lrt-jabodebek-"));
-      assert.ok(parseFloat(badge.border) >= 2 && parseFloat(badge.border) <= 3, "ring border retains visible 2–3px stroke");
-      assert.equal(badge.radius, "50%");
-      assert.equal(badge.pointerEvents, "none");
-      assert.equal(badge.background, "rgb(255, 255, 255)");
-      assert.ok(badge.box.width >= 19 && badge.box.height >= 19, "original hit geometry remains");
+      assert.equal(badge.loaded, true, "LRT SVG must load");
+      assert.ok(badge.source.endsWith(`lrt-jabodebek-${badge.code.toLowerCase()}.svg`));
+      assert.ok(["none", "normal"].includes(badge.overlay), "no CSS glyph may cover original SVG");
+      assert.ok(badge.box.width >= 19 && badge.box.height >= 19, "badge hit geometry preserved");
     }
     assert.deepEqual(errors, []);
   });

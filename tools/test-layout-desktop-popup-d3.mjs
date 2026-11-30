@@ -77,8 +77,8 @@ for (const [width, height] of [[1024, 650], [1366, 768], [1440, 900], [1920, 108
     assert.equal(await page.locator(`${popup} .lrt-popup-body`).evaluate(el => el.scrollHeight > el.clientHeight + 1), false);
     const routes = await page.locator(`${popup} .stop-popup-direct-routes button`).evaluateAll(buttons =>
       buttons.map(button => ({ route: button.dataset.routeSwitch, active: button.disabled, asset: button.querySelector("img")?.getAttribute("src") })));
-    assert.deepEqual(routes.find(route => route.active), { route: bekasi, active: true, asset: "assets/lines/lrt-jabodebek-bk.png" });
-    assert.deepEqual(routes.find(route => !route.active), { route: cibubur, active: false, asset: "assets/lines/lrt-jabodebek-cb.png" });
+    assert.deepEqual(routes.find(route => route.active), { route: bekasi, active: true, asset: "assets/lines/lrt-jabodebek-bk.svg" });
+    assert.deepEqual(routes.find(route => !route.active), { route: cibubur, active: false, asset: "assets/lines/lrt-jabodebek-cb.svg" });
     assert.deepEqual(errors, []);
   });
 }

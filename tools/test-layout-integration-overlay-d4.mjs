@@ -245,14 +245,17 @@ test("D4 Dukuh Atas BSI displays verified CB and BK on one spatial marker", asyn
   const badges = await marker.locator(".is-multi-lrt .rail-line-badge-wrap").evaluateAll(nodes =>
     nodes.map(node => {
       const image = node.querySelector("img.rail-line-badge-image");
-      const glyph = getComputedStyle(node, "::after");
       const box = node.getBoundingClientRect();
-      return { code: image?.alt, visual: glyph.content.replace(/^["']|["']$/g, ""),
+      return { code: image?.alt, source: image?.getAttribute("src"),
+        loaded: image?.complete && image?.naturalWidth > 0,
+        overlay: getComputedStyle(node, "::after").content,
         width: box.width, height: box.height };
     })
   );
   assert.deepEqual(badges.map(x => x.code), ["CB", "BK"]);
-  assert.deepEqual(badges.map(x => x.visual), ["CB", "BK"]);
+  assert.ok(badges.every(x => x.loaded));
+  assert.ok(badges.every(x => x.source.endsWith(`lrt-jabodebek-${x.code.toLowerCase()}.svg`)));
+  assert.ok(badges.every(x => ["none", "normal"].includes(x.overlay)));
   assert.ok(badges.every(x => x.width === 25 && x.height === 25));
   await page.locator("#map .tl-integration-fit").click();
   await page.waitForFunction(() => webgisSpatialIntegrations.overviewActive);

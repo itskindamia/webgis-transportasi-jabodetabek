@@ -141,11 +141,11 @@ const LINE_BADGE_IMAGES = {
   LRT_JKT_S: "assets/lines/lrt-jakarta-s.svg",
   LRT_JKT_U: "assets/lines/lrt-jakarta-u.png",
 
-  LRT_JB_CBK: "assets/lines/lrt-jabodebek-cb.png",
-  LRT_JB_CB: "assets/lines/lrt-jabodebek-cb.png",
+  LRT_JB_CBK: "assets/lines/lrt-jabodebek-cb.svg",
+  LRT_JB_CB: "assets/lines/lrt-jabodebek-cb.svg",
 
-  LRT_JB_BKS: "assets/lines/lrt-jabodebek-bk.png",
-  LRT_JB_BK: "assets/lines/lrt-jabodebek-bk.png",
+  LRT_JB_BKS: "assets/lines/lrt-jabodebek-bk.svg",
+  LRT_JB_BK: "assets/lines/lrt-jabodebek-bk.svg",
 
   KRL_BO: "assets/lines/krl-bo.svg",
   KRL_CK: "assets/lines/krl-ck.png",
