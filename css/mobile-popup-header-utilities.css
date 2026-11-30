@@ -42,6 +42,7 @@
   }
   .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
     :is(.stop-popup-section--location, .stop-source-card) {
+    position: static !important;
     margin: 0 !important;
     padding: 0;
     border: 0;
