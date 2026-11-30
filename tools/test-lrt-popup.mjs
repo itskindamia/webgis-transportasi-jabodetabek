@@ -49,7 +49,10 @@ async function assertServices(page, fixture) {
       operator: button.querySelector(".lrt-service-operator")?.textContent.trim(),
       name: button.querySelector(".lrt-service-name")?.textContent.trim(),
       color: getComputedStyle(card).getPropertyValue("--lrt-line-color").trim(),
-      symbol: image?.alt.trim() || fallback?.textContent.trim() || button.querySelector(".lrt-line-symbol")?.textContent.trim(),
+      symbol: image?.alt.trim() || fallback?.textContent.trim() || button.querySelector(".lrt-code-badge__symbol")?.textContent.trim() || button.querySelector(".lrt-line-symbol")?.textContent.trim(),
+      ring: Boolean(badge?.classList.contains("lrt-code-badge")),
+      ringBorderWidth: badge ? parseFloat(getComputedStyle(badge).borderTopWidth) : 0,
+      ringBorderRadius: badge ? getComputedStyle(badge).borderRadius : "",
       imagePath: image?.getAttribute("src") || "",
       imageLoaded: image ? image.complete && image.naturalWidth > 0 &&
         getComputedStyle(image).display !== "none" : false,
@@ -76,12 +79,11 @@ async function assertServices(page, fixture) {
     assert.equal(item.symbol, source.symbol, "badge maintains the accessible line code");
     assert.ok(item.visualSize?.width > 0 && item.visualSize?.height > 0,
       `visible badge for ${item.id}: ${JSON.stringify(item.visualSize)}`);
-    if (source.imagePath) {
-      assert.equal(item.imagePath, source.imagePath);
-      assert.equal(item.imageLoaded, true, `real badge asset loaded for ${item.id}`);
-    } else {
-      assert.equal(item.fallbackVisible, true, `text fallback visible for ${item.id}`);
-    }
+    assert.equal(item.ring, true, `LRT service ${item.id} is a coloured code ring`);
+    assert.equal(item.imagePath, "", `LRT ${item.id} no longer depends on a route image`);
+    assert.ok(item.ringBorderWidth >= 2 && item.ringBorderWidth <= 3);
+    assert.equal(item.ringBorderRadius, "50%");
+    assert.equal(item.fallbackVisible, false);
   }
   assert.equal(await page.locator(".lrt-popup").getAttribute("data-lrt-operator"), fixture.operator);
 }
