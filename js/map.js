@@ -6578,29 +6578,6 @@ function getStopListDirectionArrowInfo(feature, routeId) {
   };
 }
 
-/*
- * Destination captions follow the selected route's CURRENT / REGULAR terminal,
- * not the platform's legacy DIR_MAP (K2 can still say Harmoni when CURRENT
- * is diverted to Monumen Nasional). No changes to spatial data or markers.
- */
-function getStopListTravelDirectionLabel(routeId, info) {
-  if (!info?.symbol || !["A", "B"].includes(info.side)) return "";
-  const route = getRouteById(routeId);
-  if (!route || getRouteMode(route) !== "BRT") return "";
-  const direction = getRouteDirectionLabels(routeId)?.[info.side];
-  let destination = getDestinationFromDirectionLabel(direction);
-  if (!destination || /^[AB]$/i.test(destination)) {
-    destination = getDestinationFromDirectionLabel(info.label);
-  }
-  if (!destination || /^[AB]$/i.test(destination)) return "";
-  const shortNames = {
-    MONUMEN_NASIONAL: "Monas",
-    JAKARTA_INTERNATIONAL_STADIUM: "JIS"
-  };
-  const compact = shortNames[normalizeDirectionPlaceKey(destination)] || destination;
-  return `Arah ${compact}`;
-}
-
 function getStopDirectionInfo(
   feature,
   routeId
@@ -27478,6 +27455,29 @@ function updateRouteDetailCardState() {
 }
 
 
+/*
+ * Destination captions follow the selected route's CURRENT / REGULAR terminal,
+ * not the platform's legacy DIR_MAP (K2 can still say Harmoni when CURRENT
+ * is diverted to Monumen Nasional). No changes to spatial data or markers.
+ */
+function getStopListTravelDirectionLabel(routeId, info) {
+  if (!info?.symbol || !["A", "B"].includes(info.side)) return "";
+  const route = getRouteById(routeId);
+  if (!route || getRouteMode(route) !== "BRT") return "";
+  const direction = getRouteDirectionLabels(routeId)?.[info.side];
+  let destination = getDestinationFromDirectionLabel(direction);
+  if (!destination || /^[AB]$/i.test(destination)) {
+    destination = getDestinationFromDirectionLabel(info.label);
+  }
+  if (!destination || /^[AB]$/i.test(destination)) return "";
+  const shortNames = {
+    MONUMEN_NASIONAL: "Monas",
+    JAKARTA_INTERNATIONAL_STADIUM: "JIS"
+  };
+  const compact = shortNames[normalizeDirectionPlaceKey(destination)] || destination;
+  return `Arah ${compact}`;
+}
+
 function renderStopList(routeId) {
   const regularStopContext =
     shouldUseRegularStopsForDisplay(
@@ -27853,12 +27853,12 @@ function renderStopList(routeId) {
               }
             </span>
 
-            <span class="stop-list-name ${travelDirectionLabel ? "has-direction-caption" : ""}">
-              ${escapeHTML(getStopDisplayName(feature))}
-              ${travelDirectionLabel
-                ? `<small class="stop-list-direction-caption">${escapeHTML(travelDirectionLabel)}</small>`
-                : ""}
-            </span>
+            ${travelDirectionLabel
+              ? `<span class="stop-list-name-stack has-direction-caption">
+                   <span class="stop-list-name">${escapeHTML(getStopDisplayName(feature))}</span>
+                   <small class="stop-list-direction-caption">${escapeHTML(travelDirectionLabel)}</small>
+                 </span>`
+              : `<span class="stop-list-name">${escapeHTML(getStopDisplayName(feature))}</span>`}
 
           </div>
 
