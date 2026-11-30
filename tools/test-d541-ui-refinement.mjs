@@ -212,3 +212,33 @@ test("D5.4.1: mobile dock, zoom and Detail sheet avoid overlap", async t => {
   await page.locator("#zoomInButton").click({ trial: true });
   assert.deepEqual(errors, []);
 });
+
+
+test("D5.4.1 UI-10: popup Kampung Melayu numerals 7, 5 and 11 retain centered badges", async t => {
+  const { page, context, errors } = await openLayout(browser, 1440, 900);
+  t.after(() => context.close());
+  await page.locator('[data-mode="BRT"]').click();
+  await selectRoute(page, "BRT_07");
+  await page.locator("#tlTabStops").click();
+  await page.locator('#stopList [data-stop-key="BRT099_REG"]').click();
+  const labels = page.locator(".leaflet-popup .stop-popup-direct-routes .brt-route-badge > .tj-route-code");
+  await labels.first().waitFor();
+  const badges = await labels.evaluateAll(nodes => nodes.map(node => {
+    const badge = node.parentElement.getBoundingClientRect();
+    const css = getComputedStyle(node);
+    return {
+      number: node.textContent.trim(),
+      top: css.top,
+      position: css.position,
+      badgeWidth: badge.width,
+      badgeHeight: badge.height
+    };
+  }));
+  assert.ok(["7", "5", "11"].every(number => badges.some(badge => badge.number === number)),
+    "Kampung Melayu route service includes example single- and double-digit codes");
+  assert.ok(badges.every(badge => badge.position === "relative" && badge.top === "1px"),
+    "all popup route numerals use the same glyph-only optical correction");
+  assert.ok(badges.every(badge => badge.badgeWidth > 0 && badge.badgeHeight > 0),
+    "badge circles remain present and clickable");
+  assert.deepEqual(errors, []);
+});
