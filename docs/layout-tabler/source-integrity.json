@@ -9,7 +9,7 @@
     "js/layout-concept.js": "7fd01a65b00f72fe56d59e589a65d0ae4ed4f6563eada0cab3b5cbc154293f5c",
     "css/style.css": "4f500ae2ab3c13f1da3aa8e3df1b627cef8e4adaf1975c4fe3968d619f7e91ff",
     "css/layout-concept.css": "9abadb8a1f7317006cae2441d406f2e8ddc5b85721d1d63c0531d789cb04c119",
-    "js/integration-overlay.js": "c7053efb5a44841b0534a4f30b67687bab3e49f75962c0a80c6bc7229d676511",
+    "js/integration-overlay.js": "3bc0c67e5057bb16e25c4dd8a9469608c5ffa797f588f1f6d2a6a2f6753ec24e",
     "js/stop-direction-arrows.js": "3e3c60fd47bd887b49fe77bdcee5a3278767e1e9e10c484aba37891ec994c05b"
   },
   "domIds": [
@@ -139,6 +139,13 @@
           }
         }
       }
+    },
+    "js/integration-overlay.js": {
+      "scope": "Verified Jabodebek CB and BK badges on shared LRT integration markers",
+      "baselineCommit": "01be34b60b97f7ca6c7cf4f7a6a5d0000f4fbe31",
+      "baselineSha256": "c7053efb5a44841b0534a4f30b67687bab3e49f75962c0a80c6bc7229d676511",
+      "reason": "Use same-station line membership and operator/status verification to show CB and BK together, retaining original spatial target, click route and geodata.",
+      "previous": null
     }
   },
   "protectedMapSections": [

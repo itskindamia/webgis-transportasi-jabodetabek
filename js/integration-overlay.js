@@ -133,6 +133,25 @@
         (validRoute(target.feature, target.route) ? [target.route] : []);
     }
 
+
+    // Resolve all verified Jabodebek lines of the SAME physical LRT station.
+    // The selected integration route remains the click/navigation target.
+    function servedLrtRoutes(target) {
+      const selected = String(target.route || "");
+      if (!selected.startsWith("LRT_JB_")) return [target.route];
+      const route = getRouteById(selected);
+      const ids = typeof getStopRoutes === "function" ? getStopRoutes(target.feature) : [];
+      const verified = [...new Set(ids)].filter(id => {
+        if (!String(id).startsWith("LRT_JB_") || !validRoute(target.feature, id)) return false;
+        const candidate = getRouteById(id);
+        return candidate?.properties?.OPERATOR === target.feature.properties?.OPERATOR
+          && candidate?.properties?.STATUS === route?.properties?.STATUS;
+      });
+      const rank = id => id === "LRT_JB_CB" ? 0 : id === "LRT_JB_BK" ? 1 : 2;
+      verified.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+      return verified.length ? verified : [target.route];
+    }
+
     function activeRoot() {
       if (window.webgisLayout?.usesStopInfoPanel?.()) {
         return selectedInfo.querySelector(".stop-popup-ui");
@@ -231,14 +250,17 @@
         // The shared badge builders reuse existing local line assets and
         // route colors; the map tooltip and action keep their original target.
         const servedRouteIds = target.mode === "BRT"
-          ? servedBrtRoutes(target) : [target.route];
-        const routeBadge = target.mode === "BRT"
-          ? servedRouteIds.map(routeId => typeof buildBrtBadge === "function"
-              ? buildBrtBadge(routeId) : "").join("")
-          : (typeof buildLineBadge === "function" ? buildLineBadge(target.route) : "");
+          ? servedBrtRoutes(target)
+          : target.mode === "LRT" ? servedLrtRoutes(target) : [target.route];
+        const routeBadge = servedRouteIds.map(routeId =>
+          target.mode === "BRT"
+            ? (typeof buildBrtBadge === "function" ? buildBrtBadge(routeId) : "")
+            : (typeof buildLineBadge === "function" ? buildLineBadge(routeId) : "")
+        ).join("");
         const routeLabels = servedRouteIds.map(routeId =>
           typeof routeNumberFromId === "function" && target.mode === "BRT"
-            ? routeNumberFromId(routeId) : routeId
+            ? routeNumberFromId(routeId)
+            : target.mode === "LRT" ? (LINE_BADGE_TEXT[routeId] || routeId) : routeId
         );
         const label = stopName(target.feature);
         const line = L.polyline([selection.origin, target.point], {
@@ -255,7 +277,9 @@
         const icon = document.createElement("span");
         icon.className = "tl-integration-target-symbol";
         icon.style.setProperty("--tl-integration-color", color);
-        icon.innerHTML = `<span class="tl-integration-target-line${target.mode === "BRT" ? " is-multi-brt" : ""}" aria-hidden="true">${routeBadge || safeText(target.route)}</span><span class="tl-integration-target-name">${safeText(label)}</span>`;
+        const multiClass = target.mode === "BRT" ? " is-multi-brt"
+          : target.mode === "LRT" && servedRouteIds.length > 1 ? " is-multi-lrt" : "";
+        icon.innerHTML = `<span class="tl-integration-target-line${multiClass}" aria-hidden="true">${routeBadge || safeText(target.route)}</span><span class="tl-integration-target-name">${safeText(label)}</span>`;
         const marker = L.marker(target.point, {
           pane: "tlIntegrationTargetPane",
           icon: L.divIcon({
@@ -290,7 +314,8 @@
       visibleTargets = selection.entries.map(x => ({
         key: x.key, route: x.route, mode: x.mode, basis: x.basis,
         // Read-only diagnostics, reflecting the destination's actual membership.
-        displayedRoutes: x.mode === "BRT" ? servedBrtRoutes(x) : [x.route]
+        displayedRoutes: x.mode === "BRT" ? servedBrtRoutes(x)
+          : x.mode === "LRT" ? servedLrtRoutes(x) : [x.route]
       }));
       currentLocations = [selection.origin, ...selection.entries.map(x => x.point)];
       summary.hidden = false;
