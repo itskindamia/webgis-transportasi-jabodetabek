@@ -177,61 +177,58 @@
   // rendering its original source body in the browser top layer. Leaflet
   // clips all children of its popup scroll surface; that is what caused
   // the clipped fragment below Integrasi in previous mobile screenshots.
-  function configureMobileSourcePopover(root) {
-    const details = root?.querySelector(".stop-source-card");
+  // A single synchronization path handles native <details>, the top-layer
+  // popover and its position. This is also invoked by the delegated click
+  // handler, which works even when Leaflet serializes/replaces popup markup.
+  function syncMobileSourcePopover(details) {
     const content = details?.querySelector(".stop-source-body");
     const trigger = details?.querySelector(".stop-source-summary");
-    if (!details || !content || !trigger) return;
+    if (!content || !trigger) return;
     const mobile = matchMedia("(max-width: 767px)").matches;
+    const open = mobile && details.open && details.isConnected;
+    trigger.setAttribute("aria-expanded", String(open));
     if (!mobile) {
       if (content.matches(":popover-open")) content.hidePopover();
-      details.open = false;
       content.removeAttribute("popover");
-      trigger.setAttribute("aria-expanded", "false");
       return;
     }
     if (!("showPopover" in content)) return;
     content.setAttribute("popover", "manual");
-    // A detached template gets serialized. Bind only after Leaflet has
-    // attached the real popup; otherwise listeners are lost on innerHTML.
-    if (!root.isConnected || details.dataset.mobileSourceBound === "yes") return;
-    details.dataset.mobileSourceBound = "yes";
-    const position = () => {
+    if (open) {
       const rect = trigger.getBoundingClientRect();
       const width = Math.min(270, innerWidth - 32);
       const left = Math.max(12, Math.min(innerWidth - width - 12, rect.right - width));
       const height = Math.min(270, innerHeight * .42);
-      const top = Math.min(rect.bottom + 6, innerHeight - height - 12);
       content.style.left = left + "px";
-      content.style.top = Math.max(8, top) + "px";
-    };
-    const synchronize = () => {
-      const open = details.open && root.isConnected && matchMedia("(max-width: 767px)").matches;
-      trigger.setAttribute("aria-expanded", String(open));
-      if (open) {
-        position();
-        if (!content.matches(":popover-open")) content.showPopover();
-      } else if (content.matches(":popover-open")) {
-        content.hidePopover();
-      }
-    };
-    // Prevent the browser's native <summary> default from racing a
-    // deferred toggle event with showPopover()/hidePopover().
-    trigger.addEventListener("click", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      details.open = !details.open;
-      synchronize();
-    });
-    details.addEventListener("toggle", synchronize);
+      content.style.top = Math.max(8, Math.min(rect.bottom + 6, innerHeight - height - 12)) + "px";
+      if (!content.matches(":popover-open")) content.showPopover();
+    } else if (content.matches(":popover-open")) {
+      content.hidePopover();
+    }
+  }
+
+  function configureMobileSourcePopover(root) {
+    const details = root?.querySelector(".stop-source-card");
+    const content = details?.querySelector(".stop-source-body");
+    if (!details || !content) return;
+    if (!matchMedia("(max-width: 767px)").matches) {
+      details.open = false;
+      syncMobileSourcePopover(details);
+      return;
+    }
+    content.setAttribute("popover", "manual");
+    // Detached HTML templates are serialized; listen only on real nodes.
+    if (!root.isConnected || details.dataset.mobileSourceBound === "yes") return;
+    details.dataset.mobileSourceBound = "yes";
+    details.addEventListener("toggle", () => syncMobileSourcePopover(details));
     content.addEventListener("keydown", event => {
       if (event.key === "Escape") {
         details.open = false;
-        synchronize();
-        trigger.focus({ preventScroll: true });
+        syncMobileSourcePopover(details);
+        details.querySelector(".stop-source-summary")?.focus({ preventScroll: true });
       }
     });
-    synchronize();
+    syncMobileSourcePopover(details);
   }
 
   // D5.11 — The same Maps link and native source disclosure move into
@@ -331,6 +328,21 @@
       const content = popup.getElement()?.querySelector(".stop-source-body[popover]");
       if (content?.matches(":popover-open")) content.hidePopover();
     });
+    // Delegate in the capture phase: Leaflet regenerates popup contents
+    // from HTML, so a summary-local click listener can disappear while the
+    // native <details> still opens. Always synchronize the real top-layer
+    // popover on the same user gesture.
+    document.addEventListener("click", event => {
+      if (!matchMedia("(max-width: 767px)").matches) return;
+      const trigger = event.target.closest?.(".leaflet-popup .stop-source-summary");
+      if (!trigger) return;
+      const details = trigger.closest(".stop-source-card");
+      if (!details) return;
+      event.preventDefault();
+      event.stopPropagation();
+      details.open = !details.open;
+      syncMobileSourcePopover(details);
+    }, true);
     // Close the disclosure on an outside pointer press; its native
     // details/summary trigger remains keyboard accessible.
     document.addEventListener("pointerdown", event => {
