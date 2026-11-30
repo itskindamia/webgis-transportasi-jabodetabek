@@ -46,7 +46,7 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844]]) {
       const content = root.closest(".leaflet-popup-content");
       const nav = root.querySelector(".stop-popup-navigation");
       const services = [...root.querySelectorAll(".lrt-service-button")];
-      const maxHeight = Math.min(400, Math.max(240, innerHeight - 160));
+      const maxHeight = Math.min(390, Math.max(200, innerHeight - 186));
       return {
         width: content.getBoundingClientRect().width,
         height: root.getBoundingClientRect().height,
@@ -62,8 +62,8 @@ for (const [width, height] of [[320, 568], [360, 800], [390, 844]]) {
         navHeight: nav?.getBoundingClientRect().height ?? 0
       };
     });
-    assert.ok(envelope.width <= 310 && envelope.width >= width - 53 || envelope.width > 200 && envelope.width <= 310,
-      "popup is narrower than the mobile viewport");
+    assert.ok(envelope.width <= Math.min(340, width - 30) && envelope.width > 200,
+      "popup uses viewport-aware width without horizontal overflow");
     assert.ok(envelope.height <= envelope.maxHeight + 3, "popup height is capped to preserve map context");
     assert.ok(envelope.scrollHeight > envelope.clientHeight, "long integration data uses the single scroll surface");
     assert.equal(envelope.serviceGridColumns, 2, "both LRT services stay side by side on portrait");
