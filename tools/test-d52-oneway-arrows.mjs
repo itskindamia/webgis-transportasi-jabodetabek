@@ -225,11 +225,18 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
       await waitForStation(page, penjaringan);
       await assertSelectionUnchanged(page, restore);
     } else {
+      // Mobile now exposes Ringkasan/Daftar halte in Detail, while the stop
+      // remains in its own popup. Verify the same Penjaringan selection survives.
+      assert.equal(await page.locator("#tlDetailPanel").isVisible(), false);
       await page.locator("#tlMobileDetails").click();
-      await page.locator("#tlTabSelected").click();
-      assert.match(await page.locator("#selectedStopInfo .selected-stop-title").innerText(), /Penjaringan/);
-      await page.locator("#tlDetailClose").click();
-      await page.locator(popupSelector).waitFor();
+      assert.equal(await page.locator("#tlDetailPanel").isVisible(), true);
+      assert.equal(await page.locator(popupSelector).isVisible(), false);
+      assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
+      assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
+      assert.equal(await page.evaluate(() => currentSelectedStopKey), penjaringan.key);
+      await page.locator("#tlReturnToPopup").click();
+      assert.equal(await page.locator("#tlDetailPanel").isVisible(), false);
+      assert.equal(await page.locator(popupSelector).isVisible(), true);
     }
     assert.equal(page.url(), address.href);
     assert.deepEqual(errors, []);
