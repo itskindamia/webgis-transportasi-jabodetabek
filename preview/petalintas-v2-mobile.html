@@ -150,7 +150,7 @@
       });
       var b=lines.getBounds();if(!b.isValid() && markers.getLayers().length)b=L.featureGroup(markers.getLayers()).getBounds();
       state.bounds=b.isValid()?b:null;
-      if(state.bounds)map.fitBounds(state.bounds.pad(.05),{paddingTopLeft:[25,120],paddingBottomRight:[25,260],maxZoom:15,animate:false});
+      if(state.view==="node"){map.setView(state.node==="dukuh"?[-6.2028,106.8232]:[-6.2447,106.7978],16,{animate:false})}else if(state.bounds){map.fitBounds(state.bounds.pad(.05),{paddingTopLeft:[25,105],paddingBottomRight:[25,210],maxZoom:15,animate:false})}
       status(stops.length+" titik · "+m.title);
       paintSheet();
     }).catch(function(e){
