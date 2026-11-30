@@ -134,6 +134,13 @@
     // When the user opens Detail, the popup is shelved and the sheet returns.
     body.classList.toggle("tl-lrt-popup-open",
       open && Boolean(element?.querySelector(".lrt-popup")));
+    // On phones, a visible stop popup owns the map reading surface.
+    // Keep the existing Detail state, but remove its sheet from focus and
+    // avoid highlighting the Detail dock item until the user opens it.
+    const popupOwnsMobile = mobile() && open && !shelved;
+    detail.inert = !body.classList.contains("tl-detail-open") || popupOwnsMobile;
+    byId("tlMobileDetails").setAttribute("aria-expanded",
+      String(body.classList.contains("tl-detail-open") && !popupOwnsMobile));
     if (element) {
       element.inert = shelved;
       element.setAttribute("aria-hidden", String(shelved));
@@ -145,6 +152,7 @@
         shelvedAutoPan = null;
       }
     }
+    syncReturnToPopup();
     queueAttribution();
   }
 
@@ -156,6 +164,7 @@
 
   function showPopupDetails() {
     detailsOverPopup = true;
+    if (mobile() && detail.dataset.tab === "selected") setTab("stops");
     setDetail(true);
     setDetailExpanded(true);
     syncPopupPresentation();
@@ -194,7 +203,9 @@
   }
 
   function setTab(name) {
-    if (name === "selected" && byId("selectedStopInfo").hidden) name = "stops";
+    // Mobile Detail is the network summary/stop list; the selected stop
+    // stays in its map popup rather than duplicating the entire popup.
+    if (name === "selected" && (mobile() || byId("selectedStopInfo").hidden)) name = "stops";
     detail.dataset.tab = name;
     document.querySelectorAll(".tl-detail-tabs [data-tab]").forEach(button => {
       const active = button.dataset.tab === name;
@@ -307,8 +318,11 @@
   }
 
   function syncReturnToPopup() {
-    returnToPopup.hidden = !(usesStopInfoPanel() && currentSelectedStopKey
-      && !selectedStopInfo.hidden && !detail.inert);
+    const desktopPanelReturn = usesStopInfoPanel() && currentSelectedStopKey
+      && !selectedStopInfo.hidden && !detail.inert;
+    const mobilePopupReturn = mobile() && detailsOverPopup && stopPopup?.isOpen()
+      && body.classList.contains("tl-detail-open");
+    returnToPopup.hidden = !(desktopPanelReturn || mobilePopupReturn);
   }
 
   function saveStopInfoMode() {
@@ -323,6 +337,14 @@
 
   stopInfoMode.addEventListener("change", saveStopInfoMode);
   returnToPopup.addEventListener("click", () => {
+    if (mobile() && detailsOverPopup && stopPopup?.isOpen()) {
+      // Return without reselecting the stop or reloading any GeoJSON.
+      setDetail(false);
+      revealPopup();
+      stopPopup.getElement()?.querySelector(".leaflet-popup-close-button")
+        ?.focus({ preventScroll: true });
+      return;
+    }
     // The same state transition used by the Peta Dasar setting avoids a
     // second, divergent popup implementation and retains permalink/camera.
     if (!usesStopInfoPanel() || !currentSelectedStopKey || selectedStopInfo.hidden) return;
@@ -649,6 +671,7 @@
       }
     } else if (stopChanged && selected && !desktopLayout.matches) {
       if (!mobile()) setTab("selected");
+      else if (detail.dataset.tab === "selected") setTab("stops");
       setDetail(true);
     } else if (!selected && detail.dataset.tab === "selected") setTab("stops");
     lastRoute = route;
