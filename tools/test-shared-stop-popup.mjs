@@ -67,11 +67,29 @@ for (const [width,height] of [[320,568],[360,800],[390,844],[412,915]]) {
             .map(node => ({
               height: node.getBoundingClientRect().height,
               border: getComputedStyle(node).borderTopStyle
-            }))
+            })),
+          physicalInHeader: !el.querySelector(".stop-popup-physical-note")
+            || header.contains(el.querySelector(".stop-popup-physical-note")),
+          lowerActionVisible: Boolean(el.querySelector(".stop-popup-action-row")?.getClientRects().length),
+          headerActionCount:header.querySelectorAll(".tl-mobile-popup-header-actions .stop-popup-action-cell").length,
+          firstIntegration: (() => {
+            const group=el.querySelector(".integration-group");
+            const logo=group?.querySelector(".integration-logo");
+            const operator=group?.querySelector(".integration-operator");
+            const row=group?.querySelector(".integration-place-row");
+            return group ? {
+              logo: Boolean(logo), operatorHidden: operator
+                ? getComputedStyle(operator).display === "none" : true,
+              rowHeight:row?.getBoundingClientRect().height??0,
+              groupDisplay:getComputedStyle(group).display
+            } : null;
+          })(),
+          firstBadgeSize: el.querySelector(".stop-popup-route-button .brt-route-badge")
+            ?.getBoundingClientRect().width ?? null
         };
       });
-      assert.ok(state.width <= 309, `width ${state.width} exceeds 308px target`);
-      assert.ok(state.height <= 401, `height ${state.height} exceeds 400px target`);
+      assert.ok(state.width <= Math.min(340,width-30), `mobile popup width ${state.width} exceeds viewport-aware target`);
+      assert.ok(state.height <= 392, `popup height ${state.height} exceeds compact mobile envelope`);
       assert.ok(state.docWidth <= width+1, "page must not overflow horizontally");
       assert.equal(state.header,true);
       assert.equal(state.headerSticky,"sticky");
@@ -92,6 +110,16 @@ for (const [width,height] of [[320,568],[360,800],[390,844],[412,915]]) {
       assert.ok(state.navButtons.length > 0 && state.navButtons.every(button =>
         button.height >= 44 && button.border === "solid"),
         "navigation buttons must keep a visible border and 44px touch size");
+      assert.equal(state.lowerActionVisible,false,"mobile has no duplicate location/source footer");
+      assert.ok(state.headerActionCount>=1,"header utilities must use original action nodes");
+      assert.equal(state.physicalInHeader,true,"physical-location count is inline with status pills");
+      if (mode==="BRT") assert.ok(state.firstBadgeSize <= 32,
+        "BRT served-route badge must not dominate the mobile popup");
+      if (state.firstIntegration?.logo) {
+        assert.equal(state.firstIntegration.groupDisplay,"grid");
+        assert.equal(state.firstIntegration.operatorHidden,true,
+          "logo and destination replace redundant operator heading");
+      }
       await page.locator(".stop-popup-ui").evaluate(el => {
         const s=el.querySelector(".lrt-popup-body, .stop-popup-scroll");
         s.scrollTop=Math.max(0,s.scrollHeight-s.clientHeight);
