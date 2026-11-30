@@ -3076,6 +3076,9 @@ function normalizeRouteGeometryView(value) {
 }
 
 function getRouteGeometryView(routeId) {
+  // K12 GTFS has an independent six-pattern selector. Keep Leaflet in FULL
+  // mode; the selected GTFS trip filters route geometries separately.
+  if (window.webgisK12GtfsTrial?.isActive(routeId)) return "FULL";
   const routeKey = String(routeId ?? "");
   const current = routeGeometryViewById.get(routeKey);
   return normalizeRouteGeometryView(current || "FULL");
@@ -3634,7 +3637,8 @@ function getDisplayedRouteGeometryFeatures(routeId) {
     }
   }
 
-  return getActiveRouteGeometryFeatures(routeId);
+  const displayed = getActiveRouteGeometryFeatures(routeId);
+  return window.webgisK12GtfsTrial?.filterGeometry(routeId, displayed) ?? displayed;
 }
 
 
@@ -5170,6 +5174,7 @@ function buildRouteConditionControlHTML(routeId) {
 
 
 function buildRouteDirectionControlHTML(routeId) {
+  if (window.webgisK12GtfsTrial?.isActive(routeId)) return "";
   if (!isRouteDirectionEnabled(routeId)) return "";
   if (getRouteGeometryView(routeId) === "FULL") return "";
 
@@ -5195,6 +5200,7 @@ function buildRouteDirectionControlHTML(routeId) {
 }
 
 function buildRouteGeometryControlHTML(routeId) {
+  if (window.webgisK12GtfsTrial?.isActive(routeId)) return "";
   if (!hasDirectionalRouteGeometry(routeId)) return "";
 
   const activeView = getRouteGeometryView(routeId);
@@ -14679,6 +14685,13 @@ function syncUrlState() {
     }
 
     if (
+      window.webgisK12GtfsTrial?.isActive(routeId) &&
+      window.webgisK12GtfsTrial.selectedPattern() !== "ALL"
+    ) {
+      params.set("gtfs_pattern", window.webgisK12GtfsTrial.selectedPattern());
+    }
+
+    if (
       hasRouteDiversion(routeId) &&
       getRouteConditionMode(routeId) === "REGULAR"
     ) {
@@ -14769,6 +14782,9 @@ function applyUrlStateAfterDataLoad() {
     const geometryView =
       params.get("geom");
 
+    const gtfsPattern =
+      params.get("gtfs_pattern");
+
     const routeCondition =
       params.get("condition");
 
@@ -14851,6 +14867,14 @@ function applyUrlStateAfterDataLoad() {
 
       routeSelect.value =
         routeId;
+
+      if (
+        window.webgisK12GtfsTrial?.isActive(routeId) &&
+        gtfsPattern &&
+        window.webgisK12GtfsTrial.selectPattern(gtfsPattern)
+      ) {
+        clearDirectionRuntimeCaches();
+      }
 
       if (
         directionSide &&
@@ -17880,7 +17904,9 @@ function drawSelectedRouteGeometry(
   // styling. Comparison overlays are intentionally rebuilt as before.
   const cacheKey = comparisonFeature ? "" : [
     "single", routeId, getRouteConditionMode(routeId), getRouteGeometryView(routeId),
-    statusSelect?.value || "ALL", modeSelect?.value || "ALL"
+    statusSelect?.value || "ALL", modeSelect?.value || "ALL",
+    window.webgisK12GtfsTrial?.isActive(routeId)
+      ? window.webgisK12GtfsTrial.selectedPattern() : ""
   ].join("|");
   drawRoutes([
     ...comparisonFeatures,
@@ -20718,6 +20744,7 @@ function renderRouteInfo(feature) {
     ${buildRouteConditionControlHTML(routeId)}
     ${buildRouteDirectionControlHTML(routeId)}
     ${buildRouteGeometryControlHTML(routeId)}
+    ${window.webgisK12GtfsTrial?.renderControl(routeId) || ""}
 
     <div class="route-primary-meta-grid">
       <div class="route-summary-item route-primary-meta-item">
@@ -20898,6 +20925,22 @@ routeInfoEl
       refreshRouteDirectionView(routeId);
     }
   );
+
+/*
+  K12 six-pattern GTFS selection. Keep the existing D5 panel/popup intact.
+  The model derives the visible geometry and stop membership from the
+  selected trip, then reuses the existing route/stop renderers.
+*/
+routeInfoEl?.addEventListener("change", event => {
+  const select = event.target?.closest?.("[data-gtfs-k12-pattern]");
+  if (!select || currentSelectedRouteId !== "BRT_12") return;
+  const adapter = window.webgisK12GtfsTrial;
+  if (!adapter?.selectPattern(select.value)) return;
+  routeDirectionStaticCache.clear();
+  clearDirectionRuntimeCaches();
+  refreshRouteDirectionView("BRT_12");
+  fitRouteToScreen();
+});
 
 /*
   Toggle memakai event delegation karena routeInfo dirender

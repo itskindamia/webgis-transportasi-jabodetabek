@@ -1,4 +1,4 @@
-name: GTFS K12 Two-Direction Trial QA
+name: GTFS K12 All-Patterns QA
 on:
   pull_request:
     paths:
@@ -6,7 +6,8 @@ on:
       - 'js/gtfs-k12-adapter.js'
       - 'js/map.js'
       - 'js/app-loader.js'
-      - 'data/gtfs-k12-primary-20261120.json'
+      - 'data/gtfs-k12-all-20261120.json'
+      - 'css/gtfs-k12.css'
       - 'tools/test-gtfs-k12-adapter.mjs'
       - '.github/workflows/gtfs-k12-qa.yml'
   workflow_dispatch:
