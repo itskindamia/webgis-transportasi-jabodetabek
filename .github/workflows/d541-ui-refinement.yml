@@ -1,0 +1,76 @@
+name: D5.4.1 UI refinement QA
+on:
+  pull_request:
+    paths:
+      - 'css/d541-ui-refinement.css'
+      - 'index.html'
+      - 'tools/test-d541-ui-refinement.mjs'
+      - 'tools/capture-d541.mjs'
+      - '.github/workflows/d541-ui-refinement.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  d541-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Browser
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(command -v chromium)" >> "$GITHUB_ENV"
+          else
+            npx playwright install chromium
+          fi
+      - name: Check compact UI and mobile regression
+        run: node --test --test-concurrency=1 tools/test-d541-ui-refinement.mjs
+
+  screenshot-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        if: matrix.version == 'before'
+        with:
+          # The last D5.4.1 revision before UI-10 isolates the numeral changes.
+          ref: 8691c831e2bc52c1293ce370be3daa096a7ea59b
+          path: d541-baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Capture real basemap and compact UI comparisons
+        env:
+          CAPTURE_VERSION: ${{ matrix.version }}
+        run: |
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v google-chrome)"
+          root="$PWD"
+          if [[ "$CAPTURE_VERSION" == before ]]; then root="$PWD/d541-baseline"; fi
+          node "$root/tools/serve-layout.mjs" &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --show-error --output /dev/null http://127.0.0.1:5173/
+          node tools/capture-d541.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d541-visual-${{ matrix.version }}
+          path: artifacts/d541/
+          if-no-files-found: error

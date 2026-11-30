@@ -160,7 +160,7 @@ test("global transport search, online place search, basemaps, legend and about r
     await page.click(`[data-basemap="${key}"]`);
     assert.ok(await page.locator(`[data-basemap="${key}"]`).evaluate(el => el.classList.contains("active")));
   }
-  const opacity = page.getByRole("slider", { name: "Kejelasan peta dasar" });
+  const opacity = page.getByRole("slider", { name: "Kejelasan peta", exact: true });
   await opacity.fill("50");
   assert.equal(await page.locator("#basemapOpacityValue").innerText(), "50%");
   assert.equal(await page.evaluate(() => currentBasemap.options.opacity), 0.5);

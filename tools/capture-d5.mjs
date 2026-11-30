@@ -171,7 +171,8 @@ try {
             await page.locator("#basemapButton").click();
             if (baseline) await page.locator('[data-opacity="75"]').click();
             else {
-              const slider = page.getByRole("slider", { name: "Kejelasan peta dasar" });
+              const name = d51 && version === "before" ? "Kejelasan peta dasar" : "Kejelasan peta";
+              const slider = page.getByRole("slider", { name, exact: true });
               await slider.fill("75");
               assert.equal(await page.evaluate(() => currentBasemap.options.opacity), 0.75);
               assert.equal(new URL(page.url()).searchParams.get("opacity"), "75");
