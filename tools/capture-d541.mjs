@@ -64,8 +64,15 @@ try {
       } else {
         await page.locator(".leaflet-popup .tl-show-stop-in-panel").click();
       }
-      await page.locator("#tlTabSelected").click();
-      assert.match(await page.locator("#selectedStopInfo").innerText(), /Kampung Melayu/);
+      if (mobile) {
+        await page.locator("#tlTabStops").click();
+        assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
+        assert.equal(await page.evaluate(() => currentSelectedStopKey), kampungMelayu.key);
+        assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
+      } else {
+        await page.locator("#tlTabSelected").click();
+        assert.match(await page.locator("#selectedStopInfo").innerText(), /Kampung Melayu/);
+      }
       await capture("detail-kampung-melayu", true);
       if (mobile) await page.locator("#tlDetailClose").click();
       await page.locator(mobile ? "#infoButton" : "#tlLegendToggle").click();
