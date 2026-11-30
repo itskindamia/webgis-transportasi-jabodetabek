@@ -84,22 +84,36 @@ test("mobile popup utility icons stay tappable and source disclosure stays usabl
   // after the camera settles, not during transient CSS zoom transforms.
   await page.waitForFunction(() => !map._animatingZoom && !(map._panAnim?._inProgress));
   await page.waitForTimeout(450);
-  const actions=await page.locator(".leaflet-popup .stop-popup-action-row").evaluate(row=>{
-    const link=row.querySelector(".stop-popup-maps-link");
-    const disclosure=row.querySelector(".stop-source-summary");
+  const actions=await page.locator(".leaflet-popup .stop-popup-ui").evaluate(root=>{
+    const header=root.querySelector(".stop-popup-ui-header");
+    const group=header?.querySelector(".tl-mobile-popup-header-actions");
+    const link=group?.querySelector(".stop-popup-maps-link");
+    const disclosure=group?.querySelector(".stop-source-summary");
+    const close=root.closest(".leaflet-popup")?.querySelector(".leaflet-popup-close-button");
     return {
       mapLink:link?.getAttribute("href"),
+      header:header?.getBoundingClientRect().toJSON(),
       mapButton:link?.getBoundingClientRect().toJSON(),
-      sourceButton:disclosure?.getBoundingClientRect().toJSON()
+      sourceButton:disclosure?.getBoundingClientRect().toJSON(),
+      close:close?.getBoundingClientRect().toJSON(),
+      oldRowVisible: Boolean(root.querySelector(".stop-popup-action-row")?.getClientRects().length)
     };
   });
   assert.ok(actions.mapLink?.startsWith("https://"));
   assert.ok(actions.mapButton?.height>=43.5 && actions.mapButton?.width>=43.5,
-    "map icon must be 44px (allow subpixel rect rounding): "+JSON.stringify(actions.mapButton));
+    "map icon needs a 44px touch target: "+JSON.stringify(actions.mapButton));
   assert.ok(actions.sourceButton?.height>=43.5 && actions.sourceButton?.width>=43.5,
-    "source icon must be 44px (allow subpixel rect rounding): "+JSON.stringify(actions.sourceButton));
-  await page.locator(".leaflet-popup .stop-source-summary").click();
+    "source icon needs a 44px touch target: "+JSON.stringify(actions.sourceButton));
+  assert.equal(actions.oldRowVisible,false,"no bottom utility row remains");
+  assert.ok(actions.mapButton.top >= actions.header.top - 1);
+  assert.ok(actions.mapButton.bottom <= actions.header.top + 48);
+  assert.ok(actions.mapButton.right <= actions.sourceButton.left + 1,
+    "Maps precedes Sources without collision");
+  assert.ok(actions.sourceButton.right <= actions.close.left + 1,
+    "Sources precedes the popup close button without collision");
+  await page.locator(".leaflet-popup .tl-mobile-popup-header-actions .stop-source-summary").click();
   assert.equal(await page.locator(".leaflet-popup .stop-source-card").getAttribute("open"),"");
+  assert.equal(await page.locator(".leaflet-popup .stop-source-body").isVisible(),true);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);
 });
