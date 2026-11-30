@@ -66,7 +66,7 @@ for (const [width,height] of [[320,568],[390,844],[412,915]]) {
           maxX: document.documentElement.scrollWidth
         };
       });
-      assert.ok(layout.popupWidth >= width - 52 && layout.popupWidth <= width,
+      assert.ok(layout.popupWidth >= Math.min(340, width - 42) - 1 && layout.popupWidth <= width,
         "phone popup should occupy available width: " + JSON.stringify(layout));
       assert.ok(layout.rootHeight <= Math.min(355, height*.58) + 3,
         "popup must retain a sizeable map viewport: "+JSON.stringify(layout));
