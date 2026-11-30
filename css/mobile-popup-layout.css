@@ -63,11 +63,16 @@
   }
   .tl-app .stop-popup-ui-shell .stop-popup-section--service > .stop-popup-direct-routes,
   .tl-app .stop-popup-ui-shell .stop-popup-direct-routes,
-  .tl-app .stop-popup-ui-shell .stop-popup-route-option,
-  .tl-app .stop-popup-ui-shell .stop-popup-route-button {
+  .tl-app .stop-popup-ui-shell .stop-popup-route-option {
     box-sizing: border-box;
     max-width: 100% !important;
     min-width: 0 !important;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-route-button {
+    box-sizing: border-box;
+    max-width: 100% !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
   }
   .tl-app .stop-popup-ui-shell .stop-popup-section--service:has(.stop-popup-direct-routes > :only-child)
     > .stop-popup-direct-routes {
