@@ -1,0 +1,207 @@
+name: One-time Commons SVG migration for LRT Jabodebek
+on:
+  push:
+    branches:
+      - feat/lrt-jabodebek-svg-badges
+    paths:
+      - '.github/workflows/migrate-lrt-svg-once.yml'
+permissions:
+  contents: write
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import original Commons SVG and migrate shared badge rendering
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          import hashlib, json, subprocess, xml.etree.ElementTree as ET, time
+          
+          ROOT=Path(".")
+          ASSETS=[
+           ("CB","https://upload.wikimedia.org/wikipedia/commons/3/38/Jakarta_LRT_CB.svg","assets/lines/lrt-jabodebek-cb.svg"),
+           ("BK","https://upload.wikimedia.org/wikipedia/commons/9/93/Jakarta_LRT_BK.svg","assets/lines/lrt-jabodebek-bk.svg")
+          ]
+          for code,src,dest in ASSETS:
+              request=Request(src,headers={"User-Agent":"WebGIS-Jabodetabek/1.0 (https://github.com/itskindamia/webgis-transportasi-jabodetabek; SVG asset archival)"})
+              for attempt in range(4):
+                  try:
+                      with urlopen(request, timeout=35) as resp: raw=resp.read()
+                      break
+                  except Exception:
+                      if attempt==3: raise
+                      time.sleep(3+attempt*2)
+              assert 1000 < len(raw) < 15000, (code,len(raw))
+              element=ET.fromstring(raw)
+              assert element.tag=="{http://www.w3.org/2000/svg}svg",element.tag
+              assert not any(el.tag.endswith("script") for el in element.iter()),"Unexpected script in SVG"
+              if code=="CB":
+                  assert hashlib.sha1(raw).hexdigest()=="0e17b6157e1c31d56f0f9dd6cd5b8dd18845f0f5", "Unexpected CB source revision"
+              Path(dest).write_bytes(raw)
+              print(code,"Wikimedia SVG",len(raw),"bytes; SHA1",hashlib.sha1(raw).hexdigest())
+          
+          path=Path("js/map.js")
+          content=path.read_text(encoding="utf-8")
+          before_hash=hashlib.sha256(content.encode("utf-8")).hexdigest()
+          for code in ["cb","bk"]:
+              old="assets/lines/lrt-jabodebek-"+code+".png"
+              new="assets/lines/lrt-jabodebek-"+code+".svg"
+              assert content.count(old)==2,(old,content.count(old))
+              content=content.replace(old,new)
+          path.write_text(content,encoding="utf-8")
+          after_hash=hashlib.sha256(path.read_bytes()).hexdigest()
+          
+          path=Path("docs/layout-tabler/source-integrity.json")
+          manifest=json.loads(path.read_text(encoding="utf-8"))
+          assert manifest["sha256"]["js/map.js"]==before_hash,"Map SHA differs from pinned baseline"
+          previous=manifest["approvedChanges"]["js/map.js"]
+          manifest["approvedChanges"]["js/map.js"]={
+           "scope":"Use original Commons SVG badges for LRT Jabodebek CB and BK instead of PNG",
+           "baselineCommit":subprocess.check_output(["git","rev-parse","HEAD^"],text=True).strip(),
+           "baselineSha256":before_hash,
+           "reason":"Change four decorative asset paths only (two aliases per line). No GIS data, station membership, route navigation, geometry or interaction changes.",
+           "previous":previous
+          }
+          manifest["sha256"]["js/map.js"]=after_hash
+          path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+          
+          Path("css/lrt-code-ring-badges.css").write_text("""/*
+            LRT Jabodebek CB/BK use unmodified Commons SVG assets directly.
+            Keep visual code-ring overlays ONLY for the existing LRT Jakarta S/U assets.
+          */
+          .tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-s.svg"]),
+          .tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-u.png"]) {
+            position: relative;
+          }
+          .tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-s.svg"])::after,
+          .tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-u.png"])::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            box-sizing: border-box;
+            display: grid;
+            place-items: center;
+            border: 2.5px solid var(--lrt-code-ring, #536170);
+            border-radius: 50%;
+            background: #fff;
+            color: #1b2b3d;
+            font-family: "PT Sans", Arial, sans-serif;
+            font-size: clamp(9px, 50cqi, 12px);
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            pointer-events: none;
+          }
+          .tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-s.svg"]) {
+            --lrt-code-ring: #f26324;
+          }
+          .tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-s.svg"])::after {
+            content: "S";
+          }
+          .tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-u.png"]) {
+            --lrt-code-ring: #536170;
+          }
+          .tl-app .rail-line-badge-wrap:has(> img.rail-line-badge-image[src$="/lrt-jakarta-u.png"])::after {
+            content: "U";
+          }
+          .tl-app .stop-popup-route-button[data-route-switch^="LRT_"] > .rail-line-badge-fallback {
+            border: 2.5px solid var(--lrt-line-color, #536170);
+            border-radius: 50%;
+            background: white;
+          }
+          """,encoding="utf-8")
+          
+          p=Path("js/app-loader.js"); src=p.read_text(encoding="utf-8")
+          assert src.count("js/map.js?v=tj-core-icons-14-1")==1
+          p.write_text(src.replace("js/map.js?v=tj-core-icons-14-1","js/map.js?v=lrt-jabodebek-svg-1"),encoding="utf-8")
+          p=Path("index.html"); src=p.read_text(encoding="utf-8")
+          assert src.count("css/lrt-code-ring-badges.css?v=lrt-ring-1")==1
+          assert src.count("js/app-loader.js?v=tj-core-icons-14-1")==1
+          src=src.replace("css/lrt-code-ring-badges.css?v=lrt-ring-1","css/lrt-code-ring-badges.css?v=lrt-jabodebek-svg-1")
+          src=src.replace("js/app-loader.js?v=tj-core-icons-14-1","js/app-loader.js?v=lrt-jabodebek-svg-1")
+          p.write_text(src,encoding="utf-8")
+          
+          p=Path("tools/test-lrt-popup.mjs"); src=p.read_text(encoding="utf-8")
+          needle="for (const [width, height] of [[390, 844], [1440, 900]]) {"
+          assert src.count(needle)==1
+          prefix=src[:src.index(needle)]
+          replacement="""for (const [width, height] of [[390, 844], [1440, 900]]) {
+            test(\`LRT BK/CB use real, loaded Wikimedia SVG badges without CSS text overlays at \${width}x\${height}\`, async t => {
+              const { page, errors } = await app(t, width, height);
+              await chooseLrt(page, "LRT_JB_BK");
+              await selectStation(page, "LRTJB001");
+              const badges = await page.locator(".lrt-popup .lrt-service-button .rail-line-badge-wrap")
+                .evaluateAll(wrappers => wrappers.map(wrap => {
+                  const image = wrap.querySelector("img.rail-line-badge-image");
+                  return {
+                    code: image?.alt?.trim(),
+                    source: image?.getAttribute("src"),
+                    loaded: image?.complete && image?.naturalWidth > 0,
+                    overlay: getComputedStyle(wrap, "::after").content,
+                    box: { width: wrap.getBoundingClientRect().width, height: wrap.getBoundingClientRect().height }
+                  };
+                }));
+              assert.deepEqual(badges.map(b => b.code).sort(), ["BK", "CB"]);
+              for (const badge of badges) {
+                assert.equal(badge.loaded, true, "LRT SVG must load");
+                assert.ok(badge.source.endsWith(\`lrt-jabodebek-\${badge.code.toLowerCase()}.svg\`));
+                assert.ok(["none", "normal"].includes(badge.overlay), "no CSS glyph may cover original SVG");
+                assert.ok(badge.box.width >= 19 && badge.box.height >= 19, "badge hit geometry preserved");
+              }
+              assert.deepEqual(errors, []);
+            });
+          }
+          """
+          p.write_text(prefix+replacement,encoding="utf-8")
+          
+          p=Path("tools/test-layout-integration-overlay-d4.mjs"); src=p.read_text(encoding="utf-8")
+          old='''      const glyph = getComputedStyle(node, "::after");
+                const box = node.getBoundingClientRect();
+                return { code: image?.alt, visual: glyph.content.replace(/^[\\"']|[\\"']$/g, ""),
+                  width: box.width, height: box.height };'''
+          new='''      const box = node.getBoundingClientRect();
+                return { code: image?.alt, source: image?.getAttribute("src"),
+                  loaded: image?.complete && image?.naturalWidth > 0,
+                  overlay: getComputedStyle(node, "::after").content,
+                  width: box.width, height: box.height };'''
+          assert old in src,"D4 test old glyph fragment missing"
+          src=src.replace(old,new,1)
+          old='''  assert.deepEqual(badges.map(x => x.visual), ["CB", "BK"]);'''
+          new='''  assert.ok(badges.every(x => x.loaded));
+            assert.ok(badges.every(x => x.source.endsWith(\`lrt-jabodebek-\${x.code.toLowerCase()}.svg\`)));
+            assert.ok(badges.every(x => ["none", "normal"].includes(x.overlay)));'''
+          assert old in src
+          src=src.replace(old,new,1);p.write_text(src,encoding="utf-8")
+          
+          Path("docs/lrt-jabodebek-svg-sources.md").write_text("""# LRT Jabodebek route badge SVG provenance
+          
+          The WebGIS embeds exact, unmodified SVG assets obtained from Wikimedia Commons (original 512 × 512 files).
+          
+          | Route | Local filename | Source | License |
+          | --- | --- | --- | --- |
+          | Cibubur (CB) | \`assets/lines/lrt-jabodebek-cb.svg\` | [Jakarta LRT CB.svg](https://commons.wikimedia.org/wiki/File:Jakarta_LRT_CB.svg) | Public domain (PD-textlogo) |
+          | Bekasi (BK) | \`assets/lines/lrt-jabodebek-bk.svg\` | [Jakarta LRT BK.svg](https://commons.wikimedia.org/wiki/File:Jakarta_LRT_BK.svg) | Public domain (PD-textlogo) |
+          
+          Commons describes the original author as TransJakarta, source MRT Jakarta integration map, and the current SVG uploads as color-updated on February 5, 2022. Trademark restrictions may apply independently of copyright. Both assets are stored locally and used directly for sidebar, popup, detail and integration markers via the shared route badge builder. Legacy PNG files are preserved for audit provenance but are no longer referenced by the LRT Jabodebek line badge mapping. See source pages for license and revision history.
+          """,encoding="utf-8")
+          print("Map digest",before_hash,"->",after_hash)
+          print("Migration ready")
+          
+          PY
+      - name: Commit checked assets and code to feature branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- assets/lines/lrt-jabodebek-cb.svg assets/lines/lrt-jabodebek-bk.svg docs/lrt-jabodebek-svg-sources.md js/map.js js/app-loader.js css/lrt-code-ring-badges.css index.html docs/layout-tabler/source-integrity.json tools/test-lrt-popup.mjs tools/test-layout-integration-overlay-d4.mjs
+          git diff --cached --stat
+          git commit -m "feat(lrt): use original Commons CB and BK SVG badges"
+          git push origin HEAD:feat/lrt-jabodebek-svg-badges
