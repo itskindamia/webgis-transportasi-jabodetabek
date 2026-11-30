@@ -30832,6 +30832,17 @@ async function loadData() {
         }
       );
 
+    /* K12 trial only: read compact GTFS snapshot and convert to the existing
+       directional A/B schema. Keep the legacy dataset if the snapshot fails. */
+    if (window.webgisK12GtfsTrial) {
+      try {
+        const gtfsResult = await window.webgisK12GtfsTrial.apply(brtRoutes, brtStops);
+        console.info("[GTFS K12]", gtfsResult);
+      } catch (gtfsError) {
+        console.warn("[GTFS K12] Trial unavailable; using legacy K12 data.", gtfsError);
+      }
+    }
+
     const railRoutes =
       adaptFeatureCollectionForRuntime(
         railRouteRaw,
