@@ -64,3 +64,14 @@ didistribusikan menurut SIL Open Font License 1.1; salinannya berada di
 
 Daftar aset yang dikreditkan secara rinci tersedia pada dialog **Informasi &
 Sumber → Kredit aset visual** di dalam aplikasi.
+
+## GTFS PT Transportasi Jakarta — percobaan Koridor 12 (2026-11-20)
+
+- **Penerbit:** PT Transportasi Jakarta (Transjakarta).
+- **Berkas sumber:** https://gtfs.transjakarta.co.id/files/file_gtfs.zip
+- **Pernyataan sumber:** https://ppid.transjakarta.co.id/informasi/berkala
+- **Lisensi:** Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+- **Perubahan oleh proyek ini:** ekstraksi dua pola perjalanan utama K12 (12-R04 dan 12-R03) dari `trips.txt`, `shapes.txt`, `stops.txt`, dan `stop_times.txt`, penyandian ulang koordinat dengan presisi 1e-5 derajat, konversi menjadi geometri/urutan arah A/B, dan pencocokan halte GTFS dengan ID internal WebGIS. Empat pola perjalanan alternatif dalam feed belum masuk tampilan uji coba.
+- **Tanggal snapshot:** 20 November 2026, berdasarkan waktu berkas dalam ZIP yang dipakai untuk pengujian. Dataset bukan posisi bus real-time.
+
+Transjakarta tidak mengesahkan hasil modifikasi atau WebGIS ini. Semua status, simbol, dan atribut non-operasional lainnya tetap ditentukan oleh proyek WebGIS.
