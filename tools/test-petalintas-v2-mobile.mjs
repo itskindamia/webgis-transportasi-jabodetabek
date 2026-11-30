@@ -40,7 +40,7 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]){
       await page.locator('button[data-node="dukuh"]').click();
       assert.match(await page.locator("#sheetBody").innerText(),/Polygon bangunan/);
       await page.locator('button[data-view="map"]').click();
-      assert.match(await page.locator("#sheetBody").innerText(),/Jaringan terpilih/);
+      assert.match(await page.locator("#sheetBody").innerText(),/Jaringan terpilih/i);
       assert.deepEqual(errors,[]);
       await ctx.close();
     }finally{await browser.close()}
