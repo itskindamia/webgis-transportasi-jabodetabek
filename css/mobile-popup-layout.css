@@ -7,13 +7,81 @@
   /* A phone is not a narrow desktop viewport: use the available width. */
   .tl-app .stop-popup-ui-shell .leaflet-popup-content,
   .tl-app .lrt-popup-shell.stop-popup-ui-shell .leaflet-popup-content {
-    width: min(360px, calc(100vw - 28px)) !important;
-    max-width: min(360px, calc(100vw - 28px)) !important;
+    /* Leaflet's getStopPopupOptions() caps mobile width at 330px with
+       18px side insets. An inner width of 360px overflowed and was clipped
+       by the narrower Leaflet content wrapper. Keep both dimensions equal. */
+    box-sizing: border-box !important;
+    width: min(330px, calc(100vw - 36px)) !important;
+    max-width: min(330px, calc(100vw - 36px)) !important;
     min-width: 0 !important;
     margin: 0;
   }
   .tl-app .stop-popup-ui-shell .leaflet-popup-content-wrapper {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
     max-height: min(355px, 58dvh, var(--tl-popup-content-height, 400px)) !important;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-ui {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-scroll,
+  .tl-app .stop-popup-ui-shell .lrt-popup-body,
+  .tl-app .stop-popup-ui-shell .stop-popup-navigation {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0 !important;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-scroll > *,
+  .tl-app .stop-popup-ui-shell .stop-popup-section,
+  .tl-app .stop-popup-ui-shell .stop-popup-activity,
+  .tl-app .stop-popup-ui-shell .stop-popup-section--integration,
+  .tl-app .stop-popup-ui-shell .integration-group {
+    box-sizing: border-box;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-activity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: center;
+    column-gap: 6px;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-activity-label,
+  .tl-app .stop-popup-ui-shell .stop-popup-activity-value {
+    min-width: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-activity-value {
+    justify-self: end;
+    text-align: right;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-section--service > .stop-popup-direct-routes,
+  .tl-app .stop-popup-ui-shell .stop-popup-direct-routes,
+  .tl-app .stop-popup-ui-shell .stop-popup-route-option,
+  .tl-app .stop-popup-ui-shell .stop-popup-route-button {
+    box-sizing: border-box;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-section--service:has(.stop-popup-direct-routes > :only-child)
+    > .stop-popup-direct-routes {
+    justify-self: end;
+    width: auto !important;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-nav-button,
+  .tl-app .stop-popup-ui-shell .stop-popup-nav-text,
+  .tl-app .stop-popup-ui-shell .stop-popup-nav-name,
+  .tl-app .stop-popup-ui-shell .integration-place-list,
+  .tl-app .stop-popup-ui-shell .integration-place-name-wrap {
+    min-width: 0 !important;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .tl-app .stop-popup-ui-shell .stop-popup-ui,
   .tl-app .lrt-popup-shell.stop-popup-ui-shell .lrt-popup {
