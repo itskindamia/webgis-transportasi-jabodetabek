@@ -1,6 +1,6 @@
 /* One-way BRT stop destination: compact secondary line, not a second badge.
    The existing arrow, route badges, click target and stop sequence stay unchanged. */
-.tl-app .tl-route-content #stopList .stop-list-name.has-direction-caption {
+.tl-app .tl-route-content #stopList .stop-list-name-stack.has-direction-caption {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
