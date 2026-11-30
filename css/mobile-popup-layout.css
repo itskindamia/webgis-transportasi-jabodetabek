@@ -1,0 +1,425 @@
+/* D5.12 | Authoritative MOBILE popup layout, 320px to 767px viewport.
+ * Identity -> service -> integrations -> navigation. One scroll region,
+ * no footer utilities, a 44px touch rail, and zero reserved blank rows.
+ * Desktop layouts and geodata are intentionally untouched.
+ */
+@media (max-width: 767px) {
+  /* A phone is not a narrow desktop viewport: use the available width. */
+  .tl-app .stop-popup-ui-shell .leaflet-popup-content,
+  .tl-app .lrt-popup-shell.stop-popup-ui-shell .leaflet-popup-content {
+    width: min(360px, calc(100vw - 28px)) !important;
+    max-width: min(360px, calc(100vw - 28px)) !important;
+    min-width: 0 !important;
+    margin: 0;
+  }
+  .tl-app .stop-popup-ui-shell .leaflet-popup-content-wrapper {
+    max-height: min(355px, 58dvh, var(--tl-popup-content-height, 400px)) !important;
+  }
+  .tl-app .stop-popup-ui-shell .stop-popup-ui,
+  .tl-app .lrt-popup-shell.stop-popup-ui-shell .lrt-popup {
+    max-height: min(355px, 58dvh, var(--tl-popup-content-height, 400px)) !important;
+    min-height: 0 !important;
+    height: auto !important;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .tl-app .stop-popup-ui:not(.lrt-popup) > .stop-popup-scroll,
+  .tl-app .stop-popup-ui.lrt-popup > .lrt-popup-body {
+    min-height: 0;
+    padding: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  .tl-app .stop-popup-ui .stop-popup-scroll,
+  .tl-app .stop-popup-ui.lrt-popup .stop-popup-scroll {
+    padding: 0 10px 6px !important;
+    min-height: 0;
+  }
+
+  /* Header is a compact two-part composition: 36px utility rail at the
+   * top, then title and badges. No 44px blank gap before the name. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header,
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: start;
+    gap: 0;
+    padding: 3px 10px 7px !important;
+    margin: 0 0 4px !important;
+    border-bottom: 1px solid #e7ebef;
+    box-shadow: none;
+    background: #fff;
+    overflow: visible;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header > .stop-popup-eyebrow {
+    grid-column: 1 / -1 !important;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    min-height: 36px !important;
+    height: auto;
+    margin: 0 !important;
+    padding: 0;
+    font-size: 10px !important;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #617080;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header > .stop-popup-title {
+    grid-column: 1 / -1 !important;
+    grid-row: 2;
+    margin: 0;
+    padding: 0;
+    font-size: 17px !important;
+    line-height: 1.2 !important;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header > .stop-popup-station-code {
+    grid-column: 1 / -1 !important;
+    grid-row: 3;
+    margin: 2px 0 0;
+    font-size: 10px;
+    color: #67798a;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header > .stop-popup-meta-row {
+    grid-column: 1 / -1 !important;
+    grid-row: 4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 5px 0 0;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-meta-row > * {
+    padding: 3px 6px;
+    font-size: 10px !important;
+    line-height: 1.15;
+    border-radius: 5px;
+  }
+
+  /* Jabodebek/Jakarta logo is a small supporting icon next to the name,
+   * not an entire column spanning the title, badges, and operator. */
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup
+    .lrt-popup-header:has(> .lrt-popup-brand-logo) {
+    grid-template-columns: 27px minmax(0, 1fr) !important;
+    column-gap: 7px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header
+    > .lrt-popup-brand-logo {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    align-self: center;
+    display: block;
+    width: 27px !important;
+    height: 27px !important;
+    margin: 0;
+    padding: 2px;
+    border-radius: 6px;
+    object-fit: contain;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header:has(> .lrt-popup-brand-logo)
+    > .stop-popup-title,
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header:has(> .lrt-popup-brand-logo)
+    > .stop-popup-station-code {
+    grid-column: 2 !important;
+  }
+
+  /* Real Maps/Source controls stay to the right of the eyebrow.
+   * The close button continues to be rendered by Leaflet. */
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions {
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    right: 43px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    > .stop-popup-action-cell {
+    position: static;
+    display: block;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    margin: 0;
+    padding: 0;
+    grid-area: auto !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    :is(.stop-popup-section--location, .stop-source-card) {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    :is(.stop-popup-maps-link, .stop-source-summary) {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 8px;
+    background: transparent !important;
+    color: #58697c !important;
+    box-shadow: none !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    :is(.stop-popup-maps-link, .stop-source-summary):focus-visible {
+    outline: 2px solid #206bc4;
+    outline-offset: -4px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .stop-popup-section--location > .stop-popup-label,
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .stop-popup-maps-link > span:not(.stop-popup-external-link-icon),
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    :is(.stop-source-summary-copy, .stop-source-chevron, .tl-maps-external-indicator) {
+    display: none !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .tl-quick-action-svg {
+    display: block !important;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+    .stop-source-summary-icon {
+    font-size: 17px;
+    line-height: 1;
+  }
+  .tl-app .stop-popup-ui-shell a.leaflet-popup-close-button {
+    z-index: 8;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: #58697c;
+  }
+
+  /* Source disclosure lives in the browser top-layer, outside Leaflet's
+   * clipped map pane and the single popup scroll surface. */
+  .tl-app .stop-popup-ui .stop-source-body[popover]:popover-open {
+    position: fixed !important;
+    z-index: 2147483647;
+    display: block !important;
+    box-sizing: border-box;
+    width: min(270px, calc(100vw - 32px)) !important;
+    max-width: calc(100vw - 32px);
+    height: auto !important;
+    max-height: min(270px, 42dvh) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    margin: 0;
+    padding: 10px !important;
+    border: 1px solid #dfe5ec !important;
+    border-radius: 10px;
+    background: #fff !important;
+    box-shadow: 0 8px 24px #1d34482a;
+    color: #263445;
+    overflow-wrap: anywhere;
+  }
+  .tl-app .stop-popup-ui .stop-popup-action-row.tl-mobile-actions-relocated {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* Secondary facts should not look like another full-size card. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-physical-note {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 15px;
+    margin: 2px 0 5px;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 10px;
+    line-height: 1.25;
+    color: #67798a;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-physical-note strong {
+    color: #556779;
+    font-weight: 500;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-activity {
+    min-height: 29px;
+    box-sizing: border-box;
+    padding: 4px 7px;
+    margin: 4px 0 0;
+    gap: 6px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-activity-label {
+    font-size: 10px !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-activity-value {
+    font-size: 11px !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-divider {
+    display: none !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-section {
+    margin-top: 5px !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-label {
+    margin-bottom: 3px;
+    font-size: 11px !important;
+    line-height: 1.25;
+    font-weight: 650;
+  }
+
+  /* A single served route becomes a compact row, not a 2-line label
+   * followed by a large isolated badge. Multiple routes still wrap. */
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup)
+    .stop-popup-section--service:has(.stop-popup-direct-routes > :only-child) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 0;
+    border-bottom: 1px solid #eef1f4;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup)
+    .stop-popup-section--service:has(.stop-popup-direct-routes > :only-child)
+    > .stop-popup-label {
+    margin: 0;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup)
+    .stop-popup-direct-routes .stop-popup-route-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 3px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup)
+    .stop-popup-direct-routes :is(.brt-route-badge, .rail-line-badge-image, .rail-line-badge-fallback) {
+    width: 30px !important;
+    height: 30px !important;
+    flex-basis: 30px;
+  }
+
+  /* Integrations read as logo + station in one line, not a logo/operator
+   * heading followed by another separately indented destination row. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-section--integration {
+    margin-top: 6px !important;
+    padding-top: 4px;
+    border-top: 1px solid #eef1f4;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-list {
+    display: grid;
+    gap: 4px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-group {
+    display: grid !important;
+    grid-template-columns: 44px minmax(0, 1fr) !important;
+    align-items: center;
+    gap: 4px !important;
+    padding: 2px 0 !important;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-logo {
+    max-width: 40px;
+    max-height: 22px;
+    object-fit: contain;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-operator,
+  .tl-app .leaflet-popup .stop-popup-ui .integration-operator-name {
+    display: none !important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-list {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+    padding: 0;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui
+    :is(.integration-place-row, .integration-place-row-button) {
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 3px 0;
+    gap: 5px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-name {
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+
+  /* LRT keeps full BK/CB cards (route switching) and their 44px target. */
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .stop-popup-section--service {
+    display: block;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-service-button {
+    min-height: 44px;
+  }
+
+  /* Footer remains in the fixed non-scrolling area at the bottom. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-navigation {
+    flex: 0 0 auto;
+    gap: 5px;
+    margin: 0;
+    padding: 5px 8px;
+    background: #fff;
+    border-top: 1px solid #e7ebef;
+    box-shadow: none;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-button {
+    min-height: 44px;
+    padding: 5px 7px;
+    border: 1px solid #dfe6ee;
+    border-radius: 8px;
+    background: #f5f7fa;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-label {
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-name {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}
+@media (max-width: 767px) and (max-height: 559px) {
+  .tl-app .stop-popup-ui-shell .stop-popup-ui,
+  .tl-app .stop-popup-ui-shell .leaflet-popup-content-wrapper {
+    max-height: min(240px, calc(100dvh - 110px)) !important;
+  }
+}
