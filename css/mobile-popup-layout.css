@@ -76,7 +76,8 @@
   }
   .tl-app .stop-popup-ui-shell .stop-popup-section--service:has(.stop-popup-direct-routes > :only-child)
     > .stop-popup-direct-routes {
-    justify-self: end;
+    flex: 0 0 auto;
+    justify-self: start;
     width: auto !important;
   }
   .tl-app .stop-popup-ui-shell .stop-popup-nav-button,
@@ -372,10 +373,11 @@
    * followed by a large isolated badge. Multiple routes still wrap. */
   .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup)
     .stop-popup-section--service:has(.stop-popup-direct-routes > :only-child) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
+    justify-content: flex-start;
+    gap: 8px;
     padding: 4px 0;
     border-bottom: 1px solid #eef1f4;
   }
