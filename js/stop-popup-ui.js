@@ -173,16 +173,41 @@
     }
   }
 
+  // D5.12 — A small physical-location note belongs beside the status pills,
+  // rather than consuming its own divider and full-width row. Restore it on
+  // desktop so the large-screen layout keeps its original information flow.
+  function syncMobilePhysicalNote(root) {
+    const note = root?.querySelector(".stop-popup-physical-note");
+    const meta = root?.querySelector(".stop-popup-ui-header .stop-popup-meta-row");
+    if (!note) return false;
+    const onMobile = matchMedia("(max-width: 767px)").matches;
+    if (onMobile && meta && note.parentElement !== meta) {
+      meta.append(note);
+      note.dataset.tlInlinePhysical = "true";
+      return true;
+    }
+    if (!onMobile && note.dataset.tlInlinePhysical === "true") {
+      const scroll = root.querySelector(".stop-popup-scroll");
+      if (scroll) {
+        scroll.prepend(note);
+        delete note.dataset.tlInlinePhysical;
+        return true;
+      }
+    }
+    return false;
+  }
+
   // D5.11 — The same Maps link and native source disclosure move into
   // the upper-right mobile header. No cloned controls or new click handlers.
   // Restoring them on a desktop viewport keeps the original panel layout.
   function positionMobileHeaderUtilities(root) {
     if (!root) return false;
+    const physicalMoved = syncMobilePhysicalNote(root);
     const actionRow = root.querySelector(".stop-popup-action-row");
-    if (!actionRow) return false;
+    if (!actionRow) return physicalMoved;
     const toolbar = root.querySelector(".tl-mobile-popup-header-actions");
     if (!matchMedia("(max-width: 767px)").matches) {
-      if (!toolbar) return false;
+      if (!toolbar) return physicalMoved;
       const panelButton = actionRow.querySelector(".tl-show-stop-in-panel");
       for (const cell of [...toolbar.querySelectorAll(":scope > .stop-popup-action-cell")]) {
         actionRow.insertBefore(cell, panelButton);
@@ -193,9 +218,9 @@
     }
 
     const header = root.querySelector(".stop-popup-ui-header");
-    if (!header || toolbar) return false;
+    if (!header || toolbar) return physicalMoved;
     const cells = [...actionRow.querySelectorAll(":scope > .stop-popup-action-cell")];
-    if (!cells.length) return false;
+    if (!cells.length) return physicalMoved;
     const holder = document.createElement("div");
     holder.className = "tl-mobile-popup-header-actions";
     holder.setAttribute("role", "group");
