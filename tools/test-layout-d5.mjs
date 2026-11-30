@@ -201,7 +201,7 @@ test("D5 line and operator assets fall back safely under the unchanged CSP", asy
     document.addEventListener("securitypolicyviolation", event => cspViolations.push(event.violatedDirective));
   });
   const requests = new Set();
-  for (const asset of ["assets/lines/lrt-jabodebek-bk.png", "assets/logos/lrt-jabodebek.svg"]) {
+  for (const asset of ["assets/lines/lrt-jabodebek-bk.svg", "assets/logos/lrt-jabodebek.svg"]) {
     await context.route("**/" + asset, request => {
       requests.add(asset);
       return request.fulfill({ status: 404 });
