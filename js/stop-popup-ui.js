@@ -303,11 +303,15 @@
     }, true);
     matchMedia("(max-width: 767px)").addEventListener("change", () => {
       const popup = map._popup;
-      const root = popup?.getElement()?.querySelector(".stop-popup");
+      // Leaflet may briefly clear map._popup while adapting the viewport.
+      // Reuse the currently rendered popup if it is still in the map pane.
+      const shell = popup?.getElement() || document.querySelector("#map .leaflet-popup");
+      const root = shell?.querySelector(".stop-popup");
       if (!root) return;
       const feature = getStopByKey(root.dataset.stopKey);
       enhance(root, feature, currentSelectedRouteId);
-      if (positionMobileHeaderUtilities(root)) popup.update();
+      const relocated = positionMobileHeaderUtilities(root);
+      if (relocated && popup?.isOpen()) popup.update();
     });
   }, { once: true });
 })();
