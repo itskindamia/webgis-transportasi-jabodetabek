@@ -29,7 +29,7 @@ async function openRouteStop(page, mode, routeId, stopId) {
   await page.waitForTimeout(240);
 }
 
-for (const [width,height] of [[320,568],[390,844]]) {
+for (const [width,height] of [[320,568],[360,800],[390,844],[412,915]]) {
   for (const [mode,route,stop] of [
     ["BRT","BRT_01","BRT001"],
     ["MRT","MRT_NS","MRT012"],
@@ -56,7 +56,18 @@ for (const [width,height] of [[320,568],[390,844]]) {
           route:currentSelectedRouteId,
           title:header?.querySelector(".stop-popup-title")?.textContent.trim()||"",
           active:el.querySelector(".stop-popup-direct-routes .stop-popup-route-button.is-active")?.dataset.routeSwitch,
-          closeSize:el.closest(".leaflet-popup")?.querySelector(".leaflet-popup-close-button")?.getBoundingClientRect().height
+          closeSize:el.closest(".leaflet-popup")?.querySelector(".leaflet-popup-close-button")?.getBoundingClientRect().height,
+          titleFont: parseFloat(getComputedStyle(header.querySelector(".stop-popup-title")).fontSize),
+          eyebrowFont: header.querySelector(".stop-popup-eyebrow")
+            ? parseFloat(getComputedStyle(header.querySelector(".stop-popup-eyebrow")).fontSize) : null,
+          metaFonts: [...el.querySelectorAll(".stop-popup-meta-row > *")]
+            .map(node => parseFloat(getComputedStyle(node).fontSize)),
+          navButtons: [...nav.querySelectorAll(".stop-popup-nav-button")]
+            .filter(node => getComputedStyle(node).display !== "none")
+            .map(node => ({
+              height: node.getBoundingClientRect().height,
+              border: getComputedStyle(node).borderTopStyle
+            }))
         };
       });
       assert.ok(state.width <= 309, `width ${state.width} exceeds 308px target`);
@@ -72,6 +83,15 @@ for (const [width,height] of [[320,568],[390,844]]) {
       assert.equal(state.route,route);
       assert.equal(state.active,route);
       assert.ok(state.closeSize>=40);
+      assert.ok(state.titleFont >= (width < 360 ? 15 : 16),
+        "mobile station title must be readable at the current viewport");
+      if (state.eyebrowFont !== null) assert.ok(state.eyebrowFont >= 10,
+        "mobile operator eyebrow must remain legible");
+      assert.ok(state.metaFonts.every(size => size >= 10),
+        "mobile status/role pills must not use microtext under 10px");
+      assert.ok(state.navButtons.length > 0 && state.navButtons.every(button =>
+        button.height >= 44 && button.border === "solid"),
+        "navigation buttons must keep a visible border and 44px touch size");
       await page.locator(".stop-popup-ui").evaluate(el => {
         const s=el.querySelector(".lrt-popup-body, .stop-popup-scroll");
         s.scrollTop=Math.max(0,s.scrollHeight-s.clientHeight);
