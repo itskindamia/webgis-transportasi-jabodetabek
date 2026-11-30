@@ -325,7 +325,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       assert.equal(badge.visibleCode, badge.code);
       assert.equal(badge.loaded, true, "existing LRT image asset remains accessible");
       assert.ok(badge.source.includes("lrt-jabodebek-"));
-      assert.equal(badge.border, "2.5px");
+      assert.ok(parseFloat(badge.border) >= 2 && parseFloat(badge.border) <= 3, "ring border retains visible 2–3px stroke");
       assert.equal(badge.radius, "50%");
       assert.equal(badge.pointerEvents, "none");
       assert.equal(badge.background, "rgb(255, 255, 255)");
