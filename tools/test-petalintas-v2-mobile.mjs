@@ -41,6 +41,20 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]){
       assert.match(await page.locator("#sheetBody").innerText(),/Polygon bangunan/);
       await page.locator('button[data-view="map"]').click();
       assert.match(await page.locator("#sheetBody").innerText(),/Jaringan terpilih/i);
+      await page.locator('button[data-action="stops"]').click();
+      assert.equal(await page.locator(".sheet").evaluate(el=>el.classList.contains("full-list")),true);
+      await page.locator('button[data-stop="0"]').click();
+      assert.equal(await page.locator(".sheet").evaluate(el=>el.classList.contains("full-list")),false);
+      assert.match(await page.locator("#sheetBody").innerText(),/Titik terpilih/i);
+      const compact=await page.evaluate(()=>({
+        panel:document.querySelector(".sheet").getBoundingClientRect().height,
+        stage:document.querySelector(".stage").getBoundingClientRect().height,
+        content:document.querySelector(".sheet-body").scrollHeight,
+        available:document.querySelector(".sheet-body").clientHeight,
+        scrollMode:getComputedStyle(document.querySelector(".sheet-body")).overflowY
+      }));
+      assert.ok(compact.panel<compact.stage*.72,JSON.stringify(compact));
+      assert.ok(compact.content<=compact.available+4 || (compact.panel<=compact.stage*.7 && compact.scrollMode==="auto"),JSON.stringify(compact));
       assert.deepEqual(errors,[]);
       await ctx.close();
     }finally{await browser.close()}
