@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'css/d541-ui-refinement.css'
+      - 'assets/lines/transjakarta-*.png'
       - 'index.html'
       - 'tools/test-d541-ui-refinement.mjs'
       - 'tools/capture-d541.mjs'
