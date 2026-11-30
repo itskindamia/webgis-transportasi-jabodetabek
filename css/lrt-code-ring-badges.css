@@ -1,36 +1,67 @@
-/* LRT line-code identity: coloured circular rings, matching the
-   compact 'Layanan kereta' visual language. Other modes are untouched. */
-.tl-app .rail-line-badge-wrap.lrt-code-badge {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  border: 2.5px solid var(--lrt-badge-color, #536170);
-  border-radius: 50%;
-  background: #fff;
-  padding: 0;
-  color: #1b2b3d;
-  overflow: hidden;
+/*
+  LRT line-code rings (visual overlay only).
+  Preserve original line <img>, fallback text, route switching, hit targets,
+  integration logic and protected map.js checksum.
+  Pseudo-elements are decorative; original accessible alt remains.
+*/
+.tl-app .rail-line-badge-wrap:has(> .rail-line-badge-image[src*="/lrt-"]) {
+  position: relative;
 }
 
-.tl-app .lrt-code-badge__symbol {
-  display: block;
+/* Make a white circular field on top of the existing line image. */
+.tl-app .rail-line-badge-wrap:has(> .rail-line-badge-image[src*="/lrt-"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid var(--lrt-code-ring, #536170);
+  border-radius: 50%;
+  background: #fff;
+  color: #1b2b3d;
   font-family: "PT Sans", Arial, sans-serif;
-  font-size: 12px;
+  font-size: clamp(9px, 50cqi, 12px);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
-  white-space: nowrap;
   text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-.tl-app .lrt-code-badge.is-double .lrt-code-badge__symbol {
-  font-size: 10px;
-  letter-spacing: -0.2px;
+/* Real line colours are copied from each route's COLOR in rail_route.geojson. */
+.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jabodebek-bk.png"]) {
+  --lrt-code-ring: #006838;
+}
+.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jabodebek-bk.png"])::after {
+  content: "BK";
+  font-size: clamp(8px, 42cqi, 11px);
+}
+.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jabodebek-cb.png"]) {
+  --lrt-code-ring: #21409a;
+}
+.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jabodebek-cb.png"])::after {
+  content: "CB";
+  font-size: clamp(8px, 42cqi, 11px);
+}
+.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jakarta-s.svg"]) {
+  --lrt-code-ring: #f26324;
+}
+.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jakarta-s.svg"])::after {
+  content: "S";
+}
+.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jakarta-u.png"]) {
+  --lrt-code-ring: #536170;
+}
+.tl-app .rail-line-badge-wrap:has(> img[src$="/lrt-jakarta-u.png"])::after {
+  content: "U";
 }
 
-.tl-app .lrt-code-badge.is-triple .lrt-code-badge__symbol {
-  font-size: 8px;
-  letter-spacing: -0.35px;
+/* When a future LRT route has no image asset, retain its actual text fallback. */
+.tl-app .stop-popup-route-button[data-route-switch^="LRT_"] > .rail-line-badge-fallback {
+  border: 2.5px solid var(--lrt-line-color, #536170);
+  border-radius: 50%;
+  background: white;
 }
