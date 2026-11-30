@@ -119,6 +119,7 @@
   body.tl-app .tl-legend { top: calc(var(--tl-inset) + var(--tl-control) - 8px); }
   body.tl-app .tl-map-navigation { bottom: 11px; }
   body.tl-app .tl-basemap #tlStopInfoMode { padding-inline: 10px 27px; }
+  body.tl-app #selectedStopInfo .stop-popup-direct-routes { --tj-digit-offset: 1px; }
 }
 
 @media (min-width: 1024px) and (max-width: 1199px) {
@@ -171,15 +172,15 @@ body.tl-app #basemapPanel .basemap-opacity-limits {
   body.tl-app.tl-stop-popup-open:not(.tl-popup-shelved, .tl-short-viewport, .tl-short-landscape) .tl-map-navigation {
     bottom: 82px;
   }
+  body.tl-app .leaflet-popup .stop-popup-direct-routes { --tj-digit-offset: 1px; }
 }
 
 /*
   UI-10 — optical vertical centering of Transjakarta route numerals.
-  The shared PT Sans numeric glyph sits slightly high even with a centered
-  flex badge. Move only the ink by 1px, never the circle or its click target.
-  Applies consistently to Popup, right Detail and desktop/mobile route badges.
+  Give compact badges a half-pixel bias. The larger service numerals in
+  desktop Detail and mobile Popup use a full pixel.
 */
-body.tl-app :is(.brt-route-badge, .stop-list-route-badge:not(.is-rail)):has(> .tj-route-code) > .tj-route-code {
+body.tl-app :is(.brt-route-badge, .stop-list-route-badge:not(.is-rail)) > .tj-route-code {
   position: relative;
-  top: 1px;
+  top: var(--tj-digit-offset, 0.5px);
 }

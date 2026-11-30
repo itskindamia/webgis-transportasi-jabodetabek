@@ -48,7 +48,8 @@ jobs:
       - uses: actions/checkout@v4
         if: matrix.version == 'before'
         with:
-          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          # The last D5.4.1 revision before UI-10 isolates the numeral changes.
+          ref: 8691c831e2bc52c1293ce370be3daa096a7ea59b
           path: d541-baseline
       - uses: actions/setup-node@v4
         with:

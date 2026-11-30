@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright";
 import { openLayout, selectRoute } from "./layout-browser.mjs";
+import { acceptWelcome, fixtures, stationUrl, waitForStation } from "./d5-browser.mjs";
 
 let browser;
 before(async () => {
@@ -75,8 +76,8 @@ for (const [width, height] of desktopSizes) {
     assert.ok(layout.digits.every(x => x.color === "rgb(255, 255, 255)" && x.textShadow !== "none"));
     assert.ok(layout.digits.every(x => x.width === 21 && x.height === 21));
     assert.ok(layout.digits[0].fontSize >= 11 && layout.digits[1].fontSize >= 10);
-    assert.ok(layout.digits.every(x => x.position === "relative" && x.top === "1px"),
-      "UI-10: only the numeral glyph has the 1px optical correction");
+    assert.ok(layout.digits.every(x => x.position === "relative" && x.top === "0.5px"),
+      "UI-10: compact sidebar numerals use a half-pixel correction");
     assert.ok(layout.centerOffset.every(offset => Math.abs(offset) <= 0.5), `visible info glyph centers at ${layout.centerOffset}`);
     assert.equal(layout.sidebar, width >= 1200 ? 250 : 224);
     assert.equal(layout.header, 46);
@@ -214,31 +215,71 @@ test("D5.4.1: mobile dock, zoom and Detail sheet avoid overlap", async t => {
 });
 
 
-test("D5.4.1 UI-10: popup Kampung Melayu numerals 7, 5 and 11 retain centered badges", async t => {
-  const { page, context, errors } = await openLayout(browser, 1440, 900);
-  t.after(() => context.close());
-  await page.locator('[data-mode="BRT"]').click();
-  await selectRoute(page, "BRT_07");
-  await page.locator("#tlTabStops").click();
-  await page.locator('#stopList [data-stop-key="BRT099_REG"]').click();
-  const labels = page.locator(".leaflet-popup .stop-popup-direct-routes .brt-route-badge > .tj-route-code");
+async function assertNumeralOffset(labels, expected) {
   await labels.first().waitFor();
   const badges = await labels.evaluateAll(nodes => nodes.map(node => {
-    const badge = node.parentElement.getBoundingClientRect();
-    const css = getComputedStyle(node);
-    return {
-      number: node.textContent.trim(),
-      top: css.top,
-      position: css.position,
-      badgeWidth: badge.width,
-      badgeHeight: badge.height
-    };
+    const circle = node.parentElement;
+    const target = node.closest('button,[role="button"]');
+    const measure = () => ({
+      glyph: node.getBoundingClientRect().toJSON(),
+      circle: circle.getBoundingClientRect().toJSON(),
+      target: target.getBoundingClientRect().toJSON()
+    });
+    const { position, top } = getComputedStyle(node);
+    const aligned = measure();
+    // Compare against the same DOM with its optical offset removed.
+    node.style.top = "0px";
+    const zeroOffset = measure();
+    node.style.removeProperty("top");
+    return { number: node.textContent.trim(), position, top: parseFloat(top), aligned, zeroOffset };
   }));
-  assert.ok(["7", "5", "11"].every(number => badges.some(badge => badge.number === number)),
-    "Kampung Melayu route service includes example single- and double-digit codes");
-  assert.ok(badges.every(badge => badge.position === "relative" && badge.top === "1px"),
-    "all popup route numerals use the same glyph-only optical correction");
-  assert.ok(badges.every(badge => badge.badgeWidth > 0 && badge.badgeHeight > 0),
-    "badge circles remain present and clickable");
-  assert.deepEqual(errors, []);
-});
+  for (const { number, position, top, aligned, zeroOffset } of badges) {
+    assert.equal(position, "relative");
+    assert.equal(top, expected);
+    assert.equal(aligned.glyph.x, zeroOffset.glyph.x, `numeral ${number} preserves its horizontal position`);
+    assert.equal(aligned.glyph.y - zeroOffset.glyph.y, expected);
+    assert.deepEqual(aligned.circle, zeroOffset.circle, `numeral ${number} preserves the circle`);
+    assert.deepEqual(aligned.target, zeroOffset.target, `numeral ${number} preserves the click target`);
+  }
+  return badges.map(badge => badge.number);
+}
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`D5.4.1 UI-10: Kampung Melayu and ASEAN badge alignment at ${width}×${height}`, async t => {
+    const { page, context, errors } = await openLayout(browser, width, height);
+    t.after(() => context.close());
+    const mobile = width < 768;
+    if (mobile) await page.locator("#mobileBottomRouteButton").click();
+    await page.locator('[data-mode="BRT"]').click();
+    await selectRoute(page, "BRT_07");
+    await page.locator("#tlTabStops").click();
+    const stop = page.locator('#stopList [data-stop-key="BRT099_REG"]');
+    await stop.scrollIntoViewIfNeeded();
+    assert.deepEqual((await assertNumeralOffset(stop.locator(".tj-route-code"), 0.5)).sort(), ["11", "5", "7"]);
+    await stop.click();
+
+    const popup = page.locator(".leaflet-popup .stop-popup-ui");
+    const digits = popup.locator(".stop-popup-direct-routes .tj-route-code");
+    assert.deepEqual((await assertNumeralOffset(digits, mobile ? 1 : 0.5)).sort(), ["11", "5", "7"]);
+    const current = popup.locator('[data-route-switch="BRT_07"]');
+    const next = popup.locator('[data-route-switch="BRT_05"]');
+    assert.ok(await current.isDisabled());
+    assert.ok(await next.isEnabled());
+    if (!mobile) {
+      await next.hover();
+      await assertNumeralOffset(digits, 0.5);
+    }
+    await next.click();
+    await page.waitForFunction(() => currentSelectedRouteId === "BRT_05" && currentSelectedStopKey === "BRT099_REG");
+
+    const asean = fixtures.find(fixture => fixture.key === "MRT007_01");
+    assert.ok((await page.goto(stationUrl(page.url(), asean)))?.ok());
+    await acceptWelcome(page);
+    await waitForStation(page, asean);
+    const integration = popup.locator(".integration-place-row-button").filter({ has: page.locator(".tj-route-code") }).first();
+    await assertNumeralOffset(integration.locator(".tj-route-code"), 0.5);
+    await integration.click();
+    await page.waitForFunction(() => currentSelectedRouteId?.startsWith("BRT_") && currentSelectedStopKey);
+    assert.deepEqual(errors, []);
+  });
+}
