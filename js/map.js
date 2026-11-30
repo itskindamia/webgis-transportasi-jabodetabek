@@ -21215,9 +21215,15 @@ function routeNumberFromId(routeId) {
 }
 
 function buildBrtBadgeLabel(code, background) {
-  // Every Transjakarta route code uses white ink; the corridor color stays
-  // unchanged. Keep the shared code renderer for Popup, Panel and map labels.
-  return `<span class="tj-route-code${code.length > 2 ? " is-long" : ""}">${escapeHTML(code)}</span>`;
+  const label = `<span class="tj-route-code${code.length > 2 ? " is-long" : ""}">${escapeHTML(code)}</span>`;
+
+  if (!["5", "7", "11"].includes(code)) {
+    return label;
+  }
+
+  // Keep the route number available to assistive technology and as a fallback.
+  return `${label}<span class="tj-route-icon" aria-hidden="true"
+    style="background-image: url('assets/lines/transjakarta-${code}.png')"></span>`;
 }
 
 function buildBrtBadge(routeId) {
