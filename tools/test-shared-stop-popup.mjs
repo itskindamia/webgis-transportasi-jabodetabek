@@ -67,12 +67,57 @@ for (const [width,height] of [[320,568],[360,800],[390,844],[412,915]]) {
             .map(node => ({
               height: node.getBoundingClientRect().height,
               border: getComputedStyle(node).borderTopStyle
-            }))
+            })),
+          // D5.13: the outer Leaflet content wrapper, body and interactive
+          // children must share the same horizontal envelope. Page overflow
+          // alone did not catch the clipped right-hand side seen on Blok M.
+          overflow: (() => {
+            const wrapper = el.closest(".leaflet-popup-content-wrapper");
+            const frame = wrapper.getBoundingClientRect();
+            const selectors = [
+              ".stop-popup-ui-header", ".stop-popup-meta-row",
+              ".stop-popup-activity", ".stop-popup-activity-label",
+              ".stop-popup-activity-value", ".stop-popup-section--service",
+              ".stop-popup-direct-routes", ".stop-popup-route-option",
+              ".stop-popup-route-button", ".stop-popup-section--integration",
+              ".integration-group", ".integration-place-row",
+              ".integration-place-row-button", ".stop-popup-navigation",
+              ".stop-popup-nav-button", ".stop-popup-nav-label",
+              ".stop-popup-nav-name"
+            ].join(",");
+            const leaks = [...el.querySelectorAll(selectors)].filter(node => {
+              const style = getComputedStyle(node);
+              if (style.display === "none" || style.visibility === "hidden") return false;
+              const r = node.getBoundingClientRect();
+              return r.width > 0 && (r.left < frame.left - 2 || r.right > frame.right + 2);
+            }).map(node => ({
+              selector: node.className?.baseVal || node.className,
+              x: Math.round(node.getBoundingClientRect().left),
+              right: Math.round(node.getBoundingClientRect().right),
+              wrapperRight: Math.round(frame.right)
+            }));
+            return {
+              hostWidth: host.width,
+              wrapperWidth: frame.width,
+              rootWidth: rect.width,
+              scrollWidth: scroll?.scrollWidth,
+              scrollClientWidth: scroll?.clientWidth,
+              leaks
+            };
+          })()
         };
       });
       assert.ok(state.width <= Math.min(370,width), `width ${state.width} exceeds mobile viewport target`);
       assert.ok(state.height <= Math.min(358,height*.58+3), `height ${state.height} exceeds compact mobile target`);
       assert.ok(state.docWidth <= width+1, "page must not overflow horizontally");
+      assert.ok(state.overflow.hostWidth <= state.overflow.wrapperWidth + 2,
+        "Leaflet inner content exceeds wrapper: " + JSON.stringify(state.overflow));
+      assert.ok(state.overflow.rootWidth <= state.overflow.wrapperWidth + 2,
+        "popup root extends beyond wrapper: " + JSON.stringify(state.overflow));
+      assert.ok(state.overflow.scrollWidth <= state.overflow.scrollClientWidth + 2,
+        "scrolling body overflows horizontally: " + JSON.stringify(state.overflow));
+      assert.deepEqual(state.overflow.leaks, [],
+        "visible popup rows/badges/navigation are clipped by the wrapper");
       assert.equal(state.header,true);
       assert.equal(state.headerSticky,"sticky");
       assert.equal(state.scroller,true);
