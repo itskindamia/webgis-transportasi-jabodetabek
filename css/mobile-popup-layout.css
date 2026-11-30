@@ -41,7 +41,8 @@
    * top, then title and badges. No 44px blank gap before the name. */
   .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header,
   .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header {
-    position: relative;
+    position: sticky;
+    top: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) !important;
     align-items: start;
@@ -374,7 +375,7 @@
   .tl-app .leaflet-popup .stop-popup-ui
     :is(.integration-place-row, .integration-place-row-button) {
     box-sizing: border-box;
-    min-height: 40px;
+    min-height: 44px;
     padding: 3px 0;
     gap: 5px;
   }
