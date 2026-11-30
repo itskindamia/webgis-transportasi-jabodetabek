@@ -24,3 +24,65 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
+
+
+/*
+ * A destination caption already explains the travel direction. Do not
+ * duplicate it with a visual arrow in the sidebar. The directional arrow
+ * on the MAP marker (a different component) stays unchanged.
+ */
+.tl-app .tl-route-content #stopList
+  .stop-list-item:has(.stop-list-direction-caption) .stop-direction-arrow {
+  display: none !important;
+}
+
+/*
+ * Transit + one-way destination (e.g. Penjaringan, Koridor 12):
+ * re-use the right metadata column instead of adding a second badge row.
+ * Only compact rows with no separate left-hand operational metadata qualify.
+ * Busy rows with 3+ corridor badges keep their safe wrapping behaviour.
+ */
+.tl-app .tl-route-content #stopList
+  .stop-list-item.is-complex-row:has(.stop-list-direction-caption):has(.stop-role.is-transit):not(:has(.stop-list-badges-left)):not(:has(.stop-list-route-badge:nth-child(3))) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) max-content !important;
+  align-items: center !important;
+  column-gap: 6px !important;
+  row-gap: 2px !important;
+}
+.tl-app .tl-route-content #stopList
+  .stop-list-item.is-complex-row:has(.stop-list-direction-caption):has(.stop-role.is-transit):not(:has(.stop-list-badges-left)):not(:has(.stop-list-route-badge:nth-child(3)))
+  > .stop-list-item-left {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.tl-app .tl-route-content #stopList
+  .stop-list-item.is-complex-row:has(.stop-list-direction-caption):has(.stop-role.is-transit):not(:has(.stop-list-badges-left)):not(:has(.stop-list-route-badge:nth-child(3)))
+  > .stop-list-badges {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  display: inline-flex !important;
+  justify-self: end !important;
+  align-self: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: nowrap !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.tl-app .tl-route-content #stopList
+  .stop-list-item.is-complex-row:has(.stop-list-direction-caption):has(.stop-role.is-transit):not(:has(.stop-list-badges-left)):not(:has(.stop-list-route-badge:nth-child(3)))
+  .stop-list-badges-right {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  margin-left: auto !important;
+  justify-content: flex-end !important;
+  white-space: nowrap !important;
+}
