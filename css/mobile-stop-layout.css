@@ -62,7 +62,7 @@
   /* Compact identity: utilities live in the first line, not a full action row
      or a large header grid. The title and pills keep the full card width. */
   .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header {
-    position:relative!important;
+    position:sticky!important;
     top:0; z-index:5;
     display:block!important;
     width:100%!important;
