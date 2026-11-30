@@ -1,0 +1,409 @@
+/* D5.12 — One authoritative mobile popup composition.
+   Supersedes the D5.9/10/11 micro-patches. Transport data, Leaflet event
+   handlers, stop selection, route switching, and desktop are unchanged. */
+@media (max-width:767px) {
+  /* The map has either a stop popup or the network Detail, never both. */
+  body.tl-stop-popup-open:not(.tl-popup-shelved) .tl-detail-panel { display:none!important; }
+  body.tl-stop-popup-open:not(.tl-popup-shelved) .tl-map-navigation { bottom:28px; }
+  .tl-app #tlDetailPanel #tlTabSelected { display:none!important; }
+  .tl-app #tlDetailPanel .tl-detail-tabs { justify-content:space-between; gap:10px; }
+  .tl-app #tlDetailPanel .tl-detail-tabs :is(#tlTabRoute,#tlTabStops) {
+    flex:1 1 0; min-width:0; justify-content:center; text-align:center;
+  }
+  .tl-app #tlDetailPanel #tlReturnToPopup:not([hidden]) {
+    display:inline-flex; min-height:44px; align-items:center; justify-content:center; padding:7px 9px;
+  }
+
+  /* One flexible card — width is viewport aware, height follows content. */
+  .tl-app .leaflet-popup.stop-popup-ui-shell .leaflet-popup-content {
+    width:min(338px,calc(100vw - 32px))!important;
+    max-width:calc(100vw - 32px)!important;
+    min-width:0!important;
+    margin:0!important;
+  }
+  .tl-app .leaflet-popup.stop-popup-ui-shell .leaflet-popup-content-wrapper {
+    max-height:min(390px,calc(100dvh - 186px))!important;
+    overflow:hidden!important;
+    border-radius:12px;
+  }
+  .tl-app .leaflet-popup.stop-popup-ui-shell .stop-popup-ui {
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:min(390px,calc(100dvh - 186px))!important;
+    padding:0!important;
+    overflow:hidden!important;
+    line-height:1.28;
+    font-size:12px;
+    background:#fff;
+  }
+  /* Exactly one scroll surface; the previous/next footer never scrolls. */
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup) > .stop-popup-scroll,
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup > .lrt-popup-body {
+    flex:0 1 auto!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    scrollbar-width:thin;
+    overscroll-behavior:contain;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup) > .stop-popup-scroll { padding:0 11px 5px!important; }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-main .stop-popup-scroll {
+    overflow:visible!important; height:auto!important; padding:0 11px 5px!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui :is(.stop-popup-integration-fade,.lrt-popup-scroll-hint,.stop-popup-route-hint) {
+    display:none!important;
+  }
+
+  /* Compact identity: utilities live in the first line, not a full action row
+     or a large header grid. The title and pills keep the full card width. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header {
+    position:relative!important;
+    top:0; z-index:5;
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0 0 1px!important;
+    padding:0 0 7px!important;
+    box-sizing:border-box;
+    border:0!important;
+    border-bottom:1px solid #e7ebf0!important;
+    background:#fff;
+    box-shadow:none!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-ui-header > .stop-popup-eyebrow {
+    display:flex!important;
+    align-items:center;
+    width:calc(100% - 132px);
+    min-width:0;
+    min-height:44px!important;
+    height:44px;
+    padding:0!important;
+    margin:0!important;
+    font-size:10px!important;
+    line-height:1.1!important;
+    font-weight:700;
+    letter-spacing:.2px;
+    color:#667686;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-title {
+    display:block!important;
+    padding:0!important;
+    margin:0 0 4px!important;
+    font-size:17px!important;
+    line-height:1.17!important;
+    font-weight:700!important;
+    color:#25384a;
+    overflow-wrap:anywhere;
+    text-wrap:pretty;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-station-code {
+    margin:1px 0 3px!important; font-size:10px!important; line-height:1.2; color:#738092;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-meta-row {
+    display:flex!important; flex-wrap:wrap!important;
+    align-items:center!important; gap:4px!important; margin:3px 0 0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-meta-row > :not(.stop-popup-physical-note) {
+    font-size:10px!important; line-height:1.2!important;
+    padding:3px 6px!important; border-radius:5px; font-weight:500;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-physical-note {
+    display:inline-flex!important; align-items:center; gap:3px;
+    min-width:0; max-width:100%;
+    margin:0!important; padding:0 0 0 4px!important;
+    font-size:10px!important; line-height:1.2!important;
+    color:#68788b;
+    border:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-physical-note :is(.stop-popup-physical-label,.stop-popup-physical-separator) {
+    display:none!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-physical-note strong {
+    color:#627386; font-weight:500;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-complex-note { margin:5px 0!important; font-size:10px; }
+
+  /* One 44px row for Maps / Source / Close. The original elements retain
+     their href and <details> behavior; no duplicate controls are created. */
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions {
+    display:flex!important; align-items:center!important;
+    position:absolute!important; z-index:6;
+    top:0!important; right:44px!important;
+    width:88px!important; height:44px!important;
+    margin:0!important; padding:0!important; gap:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions > .stop-popup-action-cell {
+    position:static!important; display:block!important;
+    flex:0 0 44px!important; width:44px!important; height:44px!important;
+    min-width:44px!important; min-height:44px!important;
+    margin:0!important; padding:0!important; border:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions :is(.stop-popup-section--location,.stop-source-card) {
+    position:static!important; margin:0!important; padding:0!important;
+    border:0!important; background:transparent!important; box-shadow:none!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions :is(.stop-popup-maps-link,.stop-source-summary) {
+    display:flex!important; align-items:center!important; justify-content:center!important;
+    box-sizing:border-box!important;
+    width:44px!important; height:44px!important;
+    min-width:44px!important; min-height:44px!important;
+    margin:0!important; padding:0!important;
+    border:0!important; border-radius:8px!important;
+    background:transparent!important; color:#516778!important;
+    text-decoration:none!important; box-shadow:none!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+  :is(.stop-popup-maps-link,.stop-source-summary):focus-visible {
+    outline:2px solid #206bc4!important; outline-offset:-2px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+  :is(.stop-popup-section--location > .stop-popup-label,.stop-source-summary-copy,.stop-source-chevron,.tl-maps-external-indicator),
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+  .stop-popup-maps-link > span:not(.stop-popup-external-link-icon) { display:none!important; }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions .tl-quick-action-svg {
+    display:block!important; width:18px!important; height:18px!important;
+    fill:none; stroke:currentColor; stroke-width:1.9;
+    stroke-linecap:round; stroke-linejoin:round;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions .stop-source-summary-icon {
+    display:grid!important; place-items:center;
+    width:19px!important; height:19px!important;
+    font-size:15px!important; line-height:1!important;
+    border:1.5px solid currentColor!important;
+    border-radius:50%!important;
+    background:transparent!important; color:inherit!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-action-row.tl-mobile-actions-relocated {
+    display:none!important; height:0!important; min-height:0!important;
+    margin:0!important; padding:0!important; border:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .tl-mobile-popup-header-actions
+  .stop-source-card[open] .stop-source-body {
+    display:block!important;
+    position:absolute!important; z-index:10;
+    top:44px!important; right:-44px!important;
+    width:min(268px,calc(100vw - 46px))!important;
+    max-height:min(250px,35dvh)!important;
+    overflow:auto!important;
+    box-sizing:border-box;
+    margin:0!important; padding:9px!important;
+    border:1px solid #dfe6ed!important;
+    border-radius:9px!important;
+    background:white!important;
+    box-shadow:0 8px 22px #25384a33!important;
+    overflow-wrap:anywhere;
+  }
+
+  /* Remove the old horizontal "location" separator and microtext. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-scroll > .stop-popup-divider { display:none!important; }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-section { margin-top:7px!important; padding:0!important; }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-label {
+    display:block!important; position:static!important; width:auto!important; height:auto!important;
+    clip-path:none!important; overflow:visible!important;
+    margin:0 0 4px!important;
+    font-size:11px!important; line-height:1.22!important; font-weight:700!important;
+    color:#364b5d;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-activity {
+    display:flex!important; flex-wrap:wrap!important; align-items:center!important;
+    justify-content:space-between!important; gap:3px 6px!important;
+    min-height:32px!important; margin:5px 0!important; padding:5px 7px!important;
+    border:1px solid #e8ecf1!important; border-radius:7px!important;
+    background:#f8fafc!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-activity-label { font-size:10px!important; }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-activity-value { font-size:11px!important; font-weight:600; }
+
+  /* Non-LRT service names and badges share a row. Reduce the artwork to
+     ~30px while keeping a >=44px route-switch touch target. */
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup) .stop-popup-section--service {
+    display:flex!important; flex-wrap:wrap; align-items:center; gap:4px 8px;
+    margin-top:8px!important; padding-top:6px!important;
+    border-top:1px solid #edf0f3;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup) .stop-popup-section--service > .stop-popup-label {
+    margin:0!important; flex:0 1 auto;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup) .stop-popup-direct-routes {
+    display:flex!important; flex:0 1 auto; flex-wrap:wrap!important;
+    gap:5px!important; padding:0!important; margin:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup)
+  .stop-popup-direct-routes .stop-popup-route-option:has(> .stop-popup-route-button.is-active) {
+    display:inline-flex!important; align-items:center; justify-content:center;
+    margin:0!important; padding:0!important; border:0!important;
+    box-shadow:none!important; background:none!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup)
+  .stop-popup-direct-routes .stop-popup-route-button {
+    width:44px!important; height:44px!important; min-width:44px!important; min-height:44px!important;
+    padding:5px!important; margin:0!important; box-shadow:none!important; border:0!important;
+    display:inline-flex!important; align-items:center; justify-content:center;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup) .stop-popup-route-button
+  :is(.brt-route-badge,.rail-line-badge-wrap,.rail-line-badge-image,.rail-line-badge-fallback) {
+    width:30px!important; height:30px!important; max-width:30px!important;
+    max-height:30px!important; flex:0 0 30px!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup) .stop-popup-route-button .brt-route-badge { font-size:16px!important; }
+  .tl-app .leaflet-popup .stop-popup-ui:not(.lrt-popup) .stop-popup-route-button .brt-route-badge.is-double-digit { font-size:11px!important; }
+
+  /* Integrations are destinations, not a second operator heading. Logo
+     and actual destination appear beside each other in the same row. */
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-section--integration {
+    display:block!important; flex:0 0 auto!important;
+    margin-top:7px!important; padding-top:6px!important;
+    border-top:1px solid #edf0f3!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-integration-scroll {
+    height:auto!important; max-height:none!important; overflow:visible!important;
+    padding:0!important; margin:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-list {
+    display:grid!important; gap:1px!important; margin:0!important; padding:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-group {
+    display:grid!important;
+    grid-template-columns:39px minmax(0,1fr)!important;
+    align-items:center!important; column-gap:5px!important; row-gap:0!important;
+    min-width:0!important; padding:0!important; margin:0!important;
+    border:0!important; border-radius:0!important; background:transparent!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-group-header {
+    display:flex!important; align-items:center!important; justify-content:center!important;
+    flex-direction:column!important; gap:0!important;
+    width:39px!important; min-width:39px!important;
+    margin:0!important; padding:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-group-header:has(.integration-logo)
+  :is(.integration-operator,.integration-operator-name) { display:none!important; }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-group-header .integration-symbol {
+    display:flex!important; align-items:center!important; justify-content:center!important;
+    width:34px!important; min-width:34px!important; padding:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-logo {
+    display:block!important;
+    width:auto!important; height:auto!important;
+    max-width:32px!important; max-height:21px!important; object-fit:contain;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-group:not(:has(.integration-logo)) .integration-operator {
+    font-size:10px!important; line-height:1.2!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-list {
+    display:flex!important; flex-direction:column!important; gap:0!important;
+    min-width:0!important; margin:0!important; padding:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-row,
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-row-button {
+    display:flex!important; align-items:center!important; gap:4px!important;
+    width:100%; min-width:0!important; min-height:42px!important;
+    margin:0!important; padding:3px 2px!important;
+    border:0!important; background:transparent!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-row-button { min-height:44px!important; }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-name {
+    min-width:0; font-size:11px!important; line-height:1.25!important;
+    font-weight:500!important; color:#34465a;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-line-badges { gap:3px!important; }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-line-badges :is(.brt-route-badge,.rail-line-badge-wrap,.rail-line-badge-image,.rail-line-badge-fallback) {
+    width:18px!important; height:18px!important; flex:0 0 18px!important;
+    max-width:18px!important; max-height:18px!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .integration-place-link-arrow { font-size:14px!important; margin-left:auto!important; }
+
+  /* LRT keeps its two directional service cards but shares the same compact
+     identity and transfer rows. Avoid the old brand logo spanning four rows. */
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header {
+    display:grid!important;
+    grid-template-columns:29px minmax(0,1fr)!important;
+    grid-template-rows:44px auto auto auto!important;
+    column-gap:5px!important;
+    align-items:start!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header:not(:has(.lrt-popup-brand-logo)) {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header .lrt-popup-brand-logo {
+    grid-column:1!important; grid-row:1!important;
+    align-self:center!important;
+    width:25px!important; height:25px!important;
+    margin:0!important; padding:1px!important; border-radius:5px;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header > .stop-popup-eyebrow {
+    grid-column:2!important; grid-row:1!important;
+    width:auto!important; min-width:0!important; white-space:nowrap;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup
+  .lrt-popup-header:not(:has(.lrt-popup-brand-logo)) > .stop-popup-eyebrow {
+    grid-column:1!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header > .stop-popup-title {
+    grid-column:1/-1!important; grid-row:2!important; padding:0!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header > .stop-popup-station-code {
+    grid-column:1/-1!important; grid-row:3!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-popup-header > .stop-popup-meta-row {
+    grid-column:1/-1!important; grid-row:4!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .stop-popup-section--service {
+    margin-top:8px!important; padding-top:6px!important;
+    border-top:1px solid #edf0f3!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .stop-popup-direct-routes {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:5px!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-service-button {
+    min-height:44px!important; padding:5px!important; gap:5px!important; border-radius:7px!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .lrt-service-name { font-size:11px!important; line-height:1.2!important; }
+
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-navigation {
+    display:grid!important; position:relative!important; z-index:3!important;
+    flex:0 0 auto!important;
+    margin:0!important; padding:5px 9px!important;
+    gap:6px!important;
+    border-top:1px solid #e7ecf2!important;
+    background:#fff!important; box-shadow:none!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-button {
+    min-height:44px!important; height:auto!important;
+    padding:4px 8px!important; background:#f3f6fa!important;
+    border:1px solid #e0e7ef!important; border-radius:7px!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-label {
+    font-size:10px!important; line-height:1.15!important;
+    color:#697b8c!important;
+  }
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-nav-name {
+    font-size:12px!important; line-height:1.2!important;
+    font-weight:700!important; color:#25394b!important;
+  }
+  .tl-app .leaflet-popup.stop-popup-ui-shell a.leaflet-popup-close-button {
+    display:grid!important; place-items:center;
+    position:absolute!important; z-index:8!important;
+    right:0!important; top:0!important;
+    width:44px!important; height:44px!important;
+    padding:0!important; margin:0!important;
+    color:#526779!important; background:transparent!important;
+  }
+}
+
+@media (max-width:359px) {
+  .tl-app .leaflet-popup .stop-popup-ui .stop-popup-title { font-size:16px!important; }
+  .tl-app .leaflet-popup .stop-popup-ui.lrt-popup .stop-popup-direct-routes {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media (max-width:767px) and (max-height:559px) {
+  .tl-app .leaflet-popup.stop-popup-ui-shell .leaflet-popup-content-wrapper,
+  .tl-app .leaflet-popup.stop-popup-ui-shell .stop-popup-ui {
+    max-height:min(240px,calc(100dvh - 92px))!important;
+  }
+}
