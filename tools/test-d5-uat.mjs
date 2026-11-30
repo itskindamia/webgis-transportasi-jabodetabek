@@ -128,10 +128,11 @@ for (const [width, height] of [[360, 800], [390, 844]]) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     await page.locator("#tlMobileDetails").click();
     await popup.waitFor({ state: "hidden" });
-    await page.locator("#tlTabSelected").click();
-    assert.equal(await page.locator("#selectedStopInfo .selected-stop-title:visible").innerText(), "Cawang");
+    assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
+    await page.locator("#tlTabStops").click();
     assert.equal((await readSelection(page)).stop, initial.stop);
-    await page.locator("#tlDetailClose").click();
+    assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
+    await page.locator("#tlReturnToPopup").click();
     await popup.waitFor();
     const next = popup.locator('[data-stop-nav="next"]');
     const key = await next.getAttribute("data-stop-key");
