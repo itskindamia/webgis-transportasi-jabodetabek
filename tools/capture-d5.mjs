@@ -144,13 +144,22 @@ try {
         } else {
           await page.locator("#tlMobileDetails").click();
           await popup.waitFor({ state: "hidden" });
-          await page.locator("#tlTabStops").click();
-          assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
-          assert.equal((await readSelection(page)).stop, state.stop);
-          assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
-          const sheetAudit = { mobileNetworkDetail: true, selectedStopRetained: true };
-          await capture(page, report, fixture, "sheet", width, height, sheetAudit);
-          await page.locator("#tlReturnToPopup").click();
+          if (baseline) {
+            // Preserve the old mobile Terpilih tab in before screenshots.
+            await page.locator("#tlTabSelected").click();
+            assert.equal(await page.locator("#selectedStopInfo .selected-stop-title:visible").innerText(), title);
+            await capture(page, report, fixture, "sheet", width, height);
+            await page.locator("#tlDetailClose").click();
+          } else {
+            // Current mobile Detail shows the network, not a duplicate popup.
+            await page.locator("#tlTabStops").click();
+            assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
+            assert.equal((await readSelection(page)).stop, state.stop);
+            assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
+            const sheetAudit = { mobileNetworkDetail: true, selectedStopRetained: true };
+            await capture(page, report, fixture, "sheet", width, height, sheetAudit);
+            await page.locator("#tlReturnToPopup").click();
+          }
           await popup.waitFor({ state: "visible" });
         }
         assert.equal((await readSelection(page)).stop, state.stop);
