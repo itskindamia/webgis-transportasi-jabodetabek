@@ -172,3 +172,14 @@ body.tl-app #basemapPanel .basemap-opacity-limits {
     bottom: 82px;
   }
 }
+
+/*
+  UI-10 — optical vertical centering of Transjakarta route numerals.
+  The shared PT Sans numeric glyph sits slightly high even with a centered
+  flex badge. Move only the ink by 1px, never the circle or its click target.
+  Applies consistently to Popup, right Detail and desktop/mobile route badges.
+*/
+body.tl-app :is(.brt-route-badge, .stop-list-route-badge:not(.is-rail)):has(> .tj-route-code) > .tj-route-code {
+  position: relative;
+  top: 1px;
+}
