@@ -23448,6 +23448,28 @@ function buildLineBadge(id) {
   }
 
   /*
+    LRT uses route-coloured code rings (CB, BK, S, U, PDV)
+    rather than image assets, consistent with the compact rail
+    service badges. Keep route IDs and all click targets intact.
+  */
+  if (code.startsWith("LRT_")) {
+    const routeColor = getRouteColor(code);
+    const ringColor = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(routeColor)
+      ? routeColor : "#536170";
+    const lengthClass = text.length > 2 ? "is-triple" : text.length > 1 ? "is-double" : "";
+    return `
+      <span
+        class="rail-line-badge-wrap lrt-code-badge ${lengthClass}"
+        style="--lrt-badge-color: ${escapeHTML(ringColor)}"
+        role="img"
+        aria-label="Lin ${escapeHTML(text)}"
+      >
+        <span class="lrt-code-badge__symbol" aria-hidden="true">${escapeHTML(text)}</span>
+      </span>
+    `;
+  }
+
+  /*
     Badge lin selalu memprioritaskan aset visual yang tersedia
     di assets/lines/. Fallback teks hanya dipakai bila file aset
     gagal dimuat atau belum tersedia.
