@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { acceptWelcome, assertSelectionUnchanged, panelSelector, popupSelector, stationUrl, switchPresentation,
-  waitForCamera, waitForStation } from "./d5-browser.mjs";
+  readSelection, waitForCamera, waitForStation } from "./d5-browser.mjs";
 
 const base = process.env.D52_CAPTURE_URL || "http://127.0.0.1:5173/";
 const version = process.env.D52_CAPTURE_VERSION || "after";
@@ -100,10 +100,16 @@ try {
         await capture(page, penjaringan, "panel");
       } else {
         await page.locator("#tlMobileDetails").click();
-        await page.locator("#tlTabStops").click();
-        assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
-        assert.equal((await readSelection(page)).stop, penjaringan.key);
-        assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
+        if (version === "before") {
+          // The D5.2 visual baseline predates the exclusive mobile sheet.
+          await page.locator("#tlTabSelected").click();
+          assert.match(await page.locator("#selectedStopInfo .selected-stop-title").innerText(), /Penjaringan/);
+        } else {
+          await page.locator("#tlTabStops").click();
+          assert.equal(await page.locator("#tlTabSelected").isVisible(), false);
+          assert.equal((await readSelection(page)).stop, penjaringan.key);
+          assert.equal(await page.locator("#tlReturnToPopup").isVisible(), true);
+        }
         await waitForCamera(page, { realTiles: true });
         await capture(page, penjaringan, "panel");
       }
