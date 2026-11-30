@@ -106,6 +106,8 @@
     // Reuse a legacy stop only with a matching name AND nearby coordinates.
     // This preserves stable IDs, transfer metadata, and other route sequences.
     const matches = new Map();
+    // Search only original legacy features: GTFS-only platform IDs must stay distinct.
+    const legacyCandidates = brtStops.features.slice();
     let added = 0;
     let reused = 0;
     for (const row of data.S) {
@@ -113,7 +115,7 @@
       const coords = [lon, lat];
       const key = normalizeName(name);
       let best = null, bestDistance = Infinity;
-      for (const feature of brtStops.features) {
+      for (const feature of legacyCandidates) {
         const props = feature?.properties || {};
         if (String(props.MODE || "").toUpperCase() !== "BRT") continue;
         if (!String(props.ROUTES || "").split(";").includes(ROUTE)) continue;
