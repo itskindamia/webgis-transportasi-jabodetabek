@@ -47,9 +47,9 @@ for (const [width, height] of desktopSizes) {
       const textBox = text.getBoundingClientRect();
       const digits = ["BRT_01", "BRT_12"].map(id => {
         const digit = document.querySelector(`.tl-route-choice[data-route-id="${id}"] .tj-route-code`);
-        const { color, fontSize, textShadow } = getComputedStyle(digit);
+        const { color, fontSize, textShadow, position, top } = getComputedStyle(digit);
         const badge = digit.parentElement.getBoundingClientRect();
-        return { color, fontSize: parseFloat(fontSize), textShadow, width: badge.width, height: badge.height };
+        return { color, fontSize: parseFloat(fontSize), textShadow, position, top, width: badge.width, height: badge.height };
       });
       const button = document.querySelector("#tlDockAbout").getBoundingClientRect();
       const icon = document.querySelector("#tlDockAbout svg");
@@ -75,6 +75,8 @@ for (const [width, height] of desktopSizes) {
     assert.ok(layout.digits.every(x => x.color === "rgb(255, 255, 255)" && x.textShadow !== "none"));
     assert.ok(layout.digits.every(x => x.width === 21 && x.height === 21));
     assert.ok(layout.digits[0].fontSize >= 11 && layout.digits[1].fontSize >= 10);
+    assert.ok(layout.digits.every(x => x.position === "relative" && x.top === "1px"),
+      "UI-10: only the numeral glyph has the 1px optical correction");
     assert.ok(layout.centerOffset.every(offset => Math.abs(offset) <= 0.5), `visible info glyph centers at ${layout.centerOffset}`);
     assert.equal(layout.sidebar, width >= 1200 ? 250 : 224);
     assert.equal(layout.header, 46);
@@ -148,9 +150,18 @@ test("D5.4.1: compact Detail actions, opacity endpoints, legend and zoom", async
   assert.equal((await source.boundingBox()).y, (await maps.boundingBox()).y, "opening the disclosure keeps both actions on one row");
   await source.press("Enter");
   const digits = await panel.locator("#selectedStopInfo .tj-route-code").evaluateAll(nodes => nodes.map(node => ({
-    color: getComputedStyle(node).color, size: parseFloat(getComputedStyle(node).fontSize)
+    code: node.textContent.trim(),
+    color: getComputedStyle(node).color,
+    size: parseFloat(getComputedStyle(node).fontSize),
+    position: getComputedStyle(node).position,
+    top: getComputedStyle(node).top,
+    parentHeight: node.parentElement.getBoundingClientRect().height
   })));
   assert.ok(digits.length && digits.every(digit => digit.color === "rgb(255, 255, 255)" && digit.size >= 10));
+  assert.ok(digits.every(digit => digit.position === "relative" && digit.top === "1px"),
+    "UI-10: panel service badges shift numeral ink, not the circular container");
+  assert.ok(digits.every(digit => digit.parentHeight > 0),
+    "UI-10: circle dimensions remain intact for button and click target");
 
   await page.locator("#tlLegendToggle").click();
   const chrome = await page.evaluate(() => {
