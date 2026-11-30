@@ -194,7 +194,9 @@ body.tl-app .tj-route-icon {
   inset: 0;
   border-radius: inherit;
   background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-position: center;
+  background-size: contain;
+  image-rendering: auto;
   pointer-events: none;
 }
 
