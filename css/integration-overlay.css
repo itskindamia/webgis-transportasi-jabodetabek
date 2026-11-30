@@ -96,6 +96,8 @@
        a nearby station marker in dense interchanges. */
     pointer-events: none;
   }
+  /* Shared LRT terminals need room for both badges and the station name. */
+  .tl-app .tl-integration-target-symbol:has(.is-multi-lrt) { max-width: 325px; }
   .tl-app .tl-integration-target-line {
     display: flex;
     align-items: center;

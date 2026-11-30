@@ -218,6 +218,50 @@ test("D4 shows all actual Transjakarta corridors at an integration destination w
   assert.deepEqual(errors, []);
 });
 
+test("D4 Dukuh Atas BSI displays verified CB and BK on one spatial marker", async t => {
+  const { page, errors } = await setup(t);
+  await page.locator('[data-mode="MRT"]').click();
+  await selectRoute(page, "MRT_NS");
+  await selectStation(page, "MRT012_01");
+  await page.waitForFunction(() =>
+    window.webgisSpatialIntegrations?.targets.some(item => item.key === "LRTJB001_01")
+  );
+  const state = await page.evaluate(() => {
+    const target = webgisSpatialIntegrations.targets.find(x => x.key === "LRTJB001_01");
+    const stop = getStopByKey(target.key);
+    return {
+      source: getStopRoutes(stop).filter(id => id.startsWith("LRT_JB_")),
+      shown: target.displayedRoutes, selected: target.route,
+      name: getStopDisplayName(stop)
+    };
+  });
+  assert.deepEqual([...state.source].sort(), ["LRT_JB_BK", "LRT_JB_CB"]);
+  assert.deepEqual(state.shown, ["LRT_JB_CB", "LRT_JB_BK"]);
+  assert.ok(state.source.includes(state.selected));
+  assert.equal(state.name, "Dukuh Atas Bank Syariah Indonesia");
+  const marker = page.locator('.tl-integration-target-marker[title*="Dukuh Atas Bank Syariah Indonesia"]');
+  await marker.waitFor();
+  assert.equal(await marker.count(), 1);
+  const badges = await marker.locator(".is-multi-lrt .rail-line-badge-wrap").evaluateAll(nodes =>
+    nodes.map(node => {
+      const image = node.querySelector("img.rail-line-badge-image");
+      const glyph = getComputedStyle(node, "::after");
+      const box = node.getBoundingClientRect();
+      return { code: image?.alt, visual: glyph.content.replace(/^["']|["']$/g, ""),
+        width: box.width, height: box.height };
+    })
+  );
+  assert.deepEqual(badges.map(x => x.code), ["CB", "BK"]);
+  assert.deepEqual(badges.map(x => x.visual), ["CB", "BK"]);
+  assert.ok(badges.every(x => x.width === 25 && x.height === 25));
+  await page.locator("#map .tl-integration-fit").click();
+  await page.waitForFunction(() => webgisSpatialIntegrations.overviewActive);
+  await marker.click();
+  await page.waitForFunction(() => currentSelectedStopKey === "LRTJB001_01");
+  assert.equal(await page.evaluate(() => currentSelectedRouteId), state.selected);
+  assert.deepEqual(errors, []);
+});
+
 test("D4 Popup Lihat semua temporarily clears popup obstruction and restores the detail camera", async t => {
   const { page, errors } = await setup(t);
   await selectStation(page, dukuh);
