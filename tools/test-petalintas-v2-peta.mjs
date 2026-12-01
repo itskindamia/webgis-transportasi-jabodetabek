@@ -29,7 +29,7 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       await page.locator('button[data-mode="BRT"]').click();
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().mode),"BRT");
       await page.locator("#filterButton").click();
-      await page.locator('input[name="status"][value="Rencana"]').check();
+      await page.locator('input[name="status"][value="Rencana"]').click();
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().status),"Rencana");
       await page.locator('button[data-action="routes"]').click();
       await page.locator('button[data-line="BRT_15"]').click();
