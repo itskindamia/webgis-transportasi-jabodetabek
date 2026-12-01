@@ -12,6 +12,27 @@ const statusClass=s=>s==="Eksisting"?"status-tag":"status-tag planned";
 const niceDir=x=>String(x||"").replace(/^BRT_\d+:/,"").replaceAll(" / ","/").trim();
 const routeName=r=>r?.name||r?.id||"Lin";
 const routeColor=r=>(r?.color&&/^#[0-9a-fA-F]{6}$/.test(r.color))?r.color:"#087f8c";
+
+/* Identitas lin PetaLintas: kode dari ID dataset, bukan logo resmi operator. */
+function lineBadgeCode(r){
+  if(!r)return "—";
+  if(r.mode==="BRT"){
+    const match=/^BRT_(\d+)$/.exec(r.id||"");
+    return match?String(Number(match[1])):"BRT";
+  }
+  const suffix=String(r.id||"").split("_").pop();
+  return /^[A-Z0-9]{1,3}$/.test(suffix)?suffix:r.mode.slice(0,2);
+}
+function badgeForeground(bg){
+  const rgb=[1,3,5].map(i=>parseInt(bg.slice(i,i+2),16)/255);
+  const linear=rgb.map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+  const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+  return luminance>.179?"#102b3a":"#ffffff";
+}
+function lineBadge(r,extraClass=""){
+  const color=routeColor(r),code=lineBadgeCode(r);
+  return '<span class="line-badge '+extraClass+'" style="background:'+color+';color:'+badgeForeground(color)+'" aria-label="Kode lin '+esc(code)+'">'+esc(code)+'</span>';
+}
 const lineMatches=(r)=>r && (state.mode==="ALL"||r.mode===state.mode) && (state.status==="ALL"||r.statuses.includes(state.status));
 const stopMatches=s=>(state.mode==="ALL"||s.m===state.mode)&&(state.status==="ALL"||s.s===state.status)&&(state.line===null||s.l.includes(state.line));
 const segmentMatches=s=>(state.mode==="ALL"||lineById.get(s.id)?.mode===state.mode)&&(state.status==="ALL"||s.s===state.status);
@@ -93,7 +114,7 @@ function renderSearch(){
   const lines=state.data.routes.filter(r=>(routeName(r)+" "+r.id+" "+r.operator).toLocaleLowerCase("id-ID").includes(q)).slice(0,5);
   const stops=state.data.stops.filter(s=>(s.n+" "+s.stopId).toLocaleLowerCase("id-ID").includes(q)).slice(0,7);
   results.hidden=false;
-  results.innerHTML=lines.map(r=>'<button class="search-row" data-search-line="'+esc(r.id)+'" role="option"><span class="search-type">LIN</span><span><strong>'+esc(routeName(r))+'</strong><small>'+esc(r.mode)+" · "+esc(r.statuses.join(", "))+'</small></span></button>').join("")+
+  results.innerHTML=lines.map(r=>'<button class="search-row" data-search-line="'+esc(r.id)+'" role="option">'+lineBadge(r,"search-badge")+'<span><strong>'+esc(routeName(r))+'</strong><small>'+esc(r.mode)+" · "+esc(r.statuses.join(", "))+'</small></span></button>').join("")+
    stops.map(s=>'<button class="search-row" data-search-stop="'+esc(s.id)+'" role="option"><span class="search-type">'+esc(s.m)+'</span><span><strong>'+esc(s.n)+'</strong><small>'+esc(s.s)+'</small></span></button>').join("")+
    (!lines.length&&!stops.length?'<div class="note">Tidak ditemukan. Coba kata kunci lain.</div>':"");
 }
@@ -115,7 +136,9 @@ function renderSheet(){
   const routes=visibleRoutes(), r=state.line?lineById.get(state.line):null;
   let h="";
   if(state.view==="summary"){
-    h='<div class="sheet-header"><div><div class="eyebrow">'+(r?"LIN TERPILIH":"JELAJAHI JARINGAN")+'</div><h2 class="sheet-title">'+esc(r?routeName(r):"Peta Transportasi")+'</h2></div><span class="'+statusClass(r?r.statuses[0]:state.status)+'">'+esc(r?r.mode:(state.mode==="ALL"?"Semua moda":state.mode))+'</span></div>';
+    const heading=r?'<div class="route-heading">'+lineBadge(r,"line-badge-featured")+'<div class="route-heading-copy"><div class="eyebrow">LIN TERPILIH</div><h2 class="sheet-title">'+esc(routeName(r))+'</h2></div></div>':'<div class="route-heading-copy"><div class="eyebrow">JELAJAHI JARINGAN</div><h2 class="sheet-title">Peta Transportasi</h2></div>';
+    const tag=r?(state.status!=="ALL"&&r.statuses.includes(state.status)?state.status:r.statuses[0]):(state.mode==="ALL"?"Semua moda":state.mode);
+    h='<div class="sheet-header">'+heading+'<span class="'+statusClass(r?tag:state.status)+'">'+esc(tag)+'</span></div>';
     h+='<p class="sheet-description">'+(r?esc(r.operator)+" · "+esc(r.statuses.join(", ")):esc(routes.length)+" lin tersedia · "+esc(state.status==="ALL"?"Semua status":state.status))+'</p>';
     if(r && r.mode==="BRT"){
       const hasA=segmentLayers.some(x=>x.info.id===r.id&&x.info.d==="A"),hasB=segmentLayers.some(x=>x.info.id===r.id&&x.info.d==="B");
@@ -129,7 +152,7 @@ function renderSheet(){
   }else if(state.view==="routes"){
     h='<div class="sheet-header"><div><div class="eyebrow">DAFTAR JARINGAN</div><h2 class="sheet-title">Pilih lin</h2></div><button class="button" data-action="summary">Tutup</button></div>';
     h+='<p class="sheet-description">'+routes.length+' lin sesuai filter '+esc(state.status==="ALL"?"semua status":state.status)+'. Pilih untuk menonjolkan trase.</p><div class="sheet-list">';
-    routes.forEach(x=>{h+='<button class="list-row" data-line="'+esc(x.id)+'"><span class="swatch" style="background:'+routeColor(x)+'"></span><span><strong>'+esc(routeName(x))+'</strong><small>'+esc(x.mode)+' · '+esc(x.statuses.join(", "))+'</small></span><span class="end">›</span></button>'});
+    routes.forEach(x=>{h+='<button class="list-row" data-line="'+esc(x.id)+'">'+lineBadge(x)+'<span><strong>'+esc(routeName(x))+'</strong><small>'+esc(x.mode)+' · '+esc(x.statuses.join(", "))+'</small></span><span class="end">›</span></button>'});
     h+='</div>';
     if(!routes.length)h+='<div class="note">Belum ada lin dengan kombinasi filter ini. Coba status lain.</div>';
   }else if(state.view==="filters"){
