@@ -86,6 +86,66 @@
     @media(max-width:720px){.wrap{width:min(100% - 28px,620px)}.top-inner{min-height:60px}.top-actions .tiny-link{display:none}.hero{padding:29px 0 32px}.hero-grid{grid-template-columns:1fr;gap:23px}h1{font-size:34px}.hero-sub{font-size:14px}.brand-panel{padding:23px 20px}.section{padding:20px 16px}.section h2{font-size:21px}.three{grid-template-columns:1fr}.feature{display:grid;grid-template-columns:41px 1fr;column-gap:12px;align-items:start;padding:14px}.feature-icon{grid-row:span 2}.feature h3{margin:0 0 4px}.demo-grid{grid-template-columns:1fr}.rating-grid{grid-template-columns:1fr}.topbar .button{min-height:36px;padding:8px 10px;font-size:11px}}
     @media(max-width:350px){.wrap{width:calc(100% - 24px)}.hero-cta .button,.review-actions .button{width:100%}.brand-panel{padding:22px 12px}.section{padding:17px 12px}.section-head{gap:8px}.number{padding:6px}.scale{gap:4px}.scale span{min-height:36px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.scale span{transition:none}}
+
+    /* Editorial review direction: restrained, map-first, without startup-style embellishment. */
+    :root{background:#fbfcfb;--navy:#243d48;--teal:#087a80;--line:#d9e2e3;--muted:#5b7179}
+    .topbar{background:#fff;backdrop-filter:none}
+    .mini-icon{border-radius:5px}
+    .button{border-radius:5px}
+    .button.secondary{border-color:#cad8d9}
+    .eyebrow{letter-spacing:.6px;font-size:11px;text-transform:none;font-weight:800}
+    .hero{background:#fff;padding:55px 0 52px}
+    .hero-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:42px}
+    h1{font-size:clamp(33px,4vw,46px);letter-spacing:-.9px;line-height:1.13}
+    .hero-sub{font-size:15px;line-height:1.7;color:#4e6872}
+    .hero-note{font-size:12px;color:#6c7e83}
+    .brand-panel{background:#f4f8f7;color:#243d48;border:1px solid #cfdcdb;border-radius:6px;box-shadow:none;padding:34px 21px 27px}
+    .brand-panel:before{display:none}
+    .brand-panel .symbol path{stroke-width:5}
+    .brand-panel .symbol circle{stroke:#243d48;fill:#f4f8f7}
+    .brand-panel .symbol>circle{fill:#243d48;stroke:none}
+    .brand-word{color:#243d48;font-size:35px}
+    .brand-tag{color:#455d65;line-height:1.5}
+    .concept-label{border:0;border-top:1px solid #cfdcdb;border-radius:0;display:block;color:#6b8188;margin:25px 0 0;padding:13px 0 0;font-size:11px}
+    main{padding:12px 0 48px}
+    .sections{display:block}
+    .section{background:transparent;border:0;border-bottom:1px solid #d9e2e3;border-radius:0;padding:38px 0 35px}
+    .section:last-child{border-bottom:0}
+    .section-head{margin-bottom:16px}
+    .section h2{font-size:25px;letter-spacing:-.35px}
+    .section-intro{font-size:14px;line-height:1.75;max-width:790px}
+    .number{display:none}
+    .three{gap:0;border-top:1px solid #ced9db;border-bottom:1px solid #ced9db}
+    .feature{background:transparent;border:0;border-right:1px solid #ced9db;border-radius:0;padding:18px;display:block}
+    .feature:first-child{padding-left:0}
+    .feature:last-child{border-right:0;padding-right:0}
+    .feature h3{font-size:17px;margin:0 0 8px}
+    .feature p{font-size:13px;line-height:1.65}
+    .feature-icon{display:none}
+    .factline{font-size:13px;max-width:790px}
+    .factline .v{font-weight:600}
+    .demo-grid{display:block;max-width:760px}
+    .demo-info{font-size:14px;line-height:1.75}
+    .demo-links{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+    .demo-embed{border-radius:6px}
+    .review-note{background:#f0f5f4;border-left:2px solid #087a80;border-radius:0}
+    .rating-grid{gap:12px}
+    fieldset{background:#fff;border-color:#d9e2e3;border-radius:6px}
+    .scale span{border-radius:4px}
+    .comment,.profile-select select{border-radius:5px;background:#fff}
+    .review-output{border-radius:5px}
+    @media(max-width:720px){
+      .hero{padding:33px 0 36px}
+      .hero-grid{grid-template-columns:1fr;gap:26px}
+      .brand-panel{padding:24px 14px}
+      .section{padding:29px 0}
+      .section h2{font-size:22px}
+      .three{display:block}
+      .feature,.feature:first-child,.feature:last-child{padding:14px 0;border-right:0;border-bottom:1px solid #d6e0e0}
+      .feature:last-child{border-bottom:0}
+      .demo-links{display:grid}
+      .demo-links>.button{width:100%}
+    }
   </style>
 </head>
 <body>
@@ -102,11 +162,11 @@
   </div></header>
   <section class="hero" id="atas"><div class="wrap hero-grid">
     <div>
-      <span class="eyebrow">Pratinjau identitas & pengalaman produk</span>
-      <h1>Kenali PetaLintas.<br>Beri sudut pandangmu.</h1>
-      <p class="hero-sub">PetaLintas sedang dikembangkan sebagai platform informasi geografis transportasi. Halaman ini mengajak kamu menilai identitas, kejelasan tujuan, dan pengalaman awalnya sebelum desain disempurnakan.</p>
+      <span class="eyebrow">PetaLintas / Proyek independen</span>
+      <h1>Bantu menilai<br>PetaLintas.</h1>
+      <p class="hero-sub">PetaLintas berawal dari pemetaan jaringan transportasi umum di Jabodetabek. Proyek ini masih dikembangkan. Sebelum nama, logo, dan tampilannya ditetapkan, aku ingin mendengar penilaian dan masukanmu.</p>
       <div class="hero-cta"><a class="button" href="#penilaian">Mulai menilai</a><a class="button secondary" href="#prototipe">Coba prototipe</a></div>
-      <p class="hero-note">Terbuka untuk pengguna umum, penggemar transportasi, analis GIS, dan desainer. Penilaian bukan survei resmi atau penelitian ilmiah.</p>
+      <p class="hero-note">Tidak harus memahami GIS atau transportasi. Coba prototipenya, lalu beri komentar sesuai pengalamanmu. Ini bukan survei resmi.</p>
     </div>
     <div class="brand-panel" aria-label="Konsep identitas visual PetaLintas">
       <svg class="symbol" viewBox="0 0 220 108" role="img" aria-label="Dua lintasan berwarna teal dan emas yang saling terhubung">
@@ -115,15 +175,13 @@
       </svg>
       <p class="brand-word">PetaLintas</p>
       <div class="brand-tag">Jelajahi jaringan. Pahami keterhubungan.</div>
-      <div class="brand-rule"></div>
-      <p class="brand-caption">Lintas jaringan, lintas moda, dan lintas wilayah.</p>
-      <span class="concept-label">Logo konsep — belum final</span>
+      <span class="concept-label">Studi logo 01 · belum final</span>
     </div>
   </div></section>
   <main class="wrap"><div class="sections">
     <section class="section" id="konsep">
-      <div class="section-head"><div><span class="eyebrow">01 / Konsep</span><h2>Apa itu PetaLintas?</h2></div><span class="number">Identitas</span></div>
-      <p class="section-intro">PetaLintas merupakan proyek WebGIS dan atlas transportasi independen. Berawal dari Jabodetabek, konsepnya memungkinkan ekspansi ke wilayah lain di Indonesia. Nama ini menggabungkan <strong>peta</strong> (ruang dan geografi) serta <strong>lintas</strong> (jalur, pergerakan, dan keterhubungan).</p>
+      <div class="section-head"><div><span class="eyebrow">Tentang proyek</span><h2>Apa itu PetaLintas?</h2></div></div>
+      <p class="section-intro">Sebuah WebGIS dan atlas yang digunakan untuk melihat posisi jalur, halte, stasiun, dan hubungan antarmoda dalam konteks wilayah. Berawal dari Jabodetabek, tetapi tidak dirancang untuk berhenti di sana. Nama <strong>PetaLintas</strong> menggabungkan peta sebagai informasi ruang dan lintas sebagai perjalanan serta keterhubungan.</p>
       <div style="margin-top:16px">
         <div class="factline"><span class="k">Nama</span><span class="v">PetaLintas</span></div>
         <div class="factline"><span class="k">Tagline</span><span class="v">Jelajahi jaringan. Pahami keterhubungan.</span></div>
@@ -132,30 +190,19 @@
       </div>
     </section>
     <section class="section" id="fitur">
-      <div class="section-head"><div><span class="eyebrow">02 / Pengalaman</span><h2>Tiga bagian utama</h2></div><span class="number">Produk</span></div>
+      <div class="section-head"><div><span class="eyebrow">Susunan aplikasi</span><h2>Tiga bagian utama</h2></div></div>
       <div class="three">
-        <article class="feature"><div class="feature-icon" aria-hidden="true">⌖</div><h3>Peta</h3><p>Telusuri trase, moda, lin, halte, stasiun, dan status jaringan.</p></article>
-        <article class="feature"><div class="feature-icon" aria-hidden="true">▤</div><h3>Atlas</h3><p>Kenali wilayah serta fasilitas transportasi yang melayaninya. Profil wilayah masih berkembang.</p></article>
-        <article class="feature"><div class="feature-icon" aria-hidden="true">☷</div><h3>Menu</h3><p>Buka informasi proyek, pengembangan, sumber data, panduan, dan Tentang PetaLintas.</p></article>
+        <article class="feature"><h3>Peta</h3><p>Jelajahi jalur, halte, stasiun, arah layanan, dan status jaringan.</p></article>
+        <article class="feature"><h3>Atlas</h3><p>Cari profil wilayah dan fasilitas transportasi. Data profil wilayah masih dikembangkan.</p></article>
+        <article class="feature"><h3>Menu</h3><p>Lihat sumber data, catatan pengembangan, panduan, dan informasi proyek.</p></article>
       </div>
     </section>
     <section class="section" id="prototipe">
-      <div class="section-head"><div><span class="eyebrow">03 / Jelajahi</span><h2>Lihat pratinjau aplikasi</h2></div><span class="number">Interaktif</span></div>
+      <div class="section-head"><div><span class="eyebrow">Prototipe yang bisa dicoba</span><h2>Lihat tampilan aslinya</h2></div></div>
       <div class="demo-grid">
-        <div class="mini-mock" aria-label="Ilustrasi antarmuka tiga tab"><div class="mock-header">PetaLintas <span style="font-size:10px;font-weight:400;color:#d2e6e8">· Atlas Transportasi</span></div>
-          <div class="mock-body">
-            <svg viewBox="0 0 380 178" aria-hidden="true"><path d="M0 46H380M0 134H380M89 0V178M267 0V178M0 164L160 0M192 178L358 0" stroke="#d2dee2" fill="none" stroke-width="10"/>
-              <path d="M22 20L110 61L191 61L272 143L357 143" stroke="#d02127" fill="none" stroke-width="5" stroke-linecap="round"/>
-              <path d="M40 150L125 150L185 36L246 36L335 9" stroke="#25a8c6" fill="none" stroke-width="5" stroke-linecap="round"/>
-              <path d="M75 8L130 44L155 107L250 108L340 168" stroke="#077f69" fill="none" stroke-width="5" stroke-linecap="round"/>
-              <g fill="white" stroke="#193650" stroke-width="2"><circle cx="110" cy="61" r="6"/><circle cx="191" cy="61" r="6"/><circle cx="125" cy="150" r="6"/><circle cx="185" cy="36" r="6"/><circle cx="250" cy="108" r="6"/></g>
-            </svg>
-          </div>
-          <div class="mock-tabs"><div>Peta</div><div>Atlas</div><div>Menu</div></div>
-        </div>
         <div class="demo-info">
-          <p>Berikut adalah prototipe <strong>PetaLintas 2.0</strong> yang sedang dikembangkan. Kamu bisa mencoba peta dan bagian Atlas, atau membaca profil identitas di Menu → Tentang.</p>
-          <p>Ilustrasi di samping bukan data peta sebenarnya. Untuk menguji fungsi dan konten, buka tautan prototipe.</p>
+          <p>Yang tersedia sekarang adalah prototipe <strong>PetaLintas 2.0</strong>. Kamu bisa melihat peta jaringan, mencoba Atlas, atau membuka Menu → Tentang PetaLintas.</p>
+          <p>Aku sengaja tidak menampilkan ilustrasi jaringan buatan di halaman ini. Untuk menilai tampilan dan data, lebih baik melihat prototipe yang sebenarnya.</p>
           <div class="demo-links">
             <a class="button" href="./petalintas-v2-peta.html" target="_blank" rel="noopener noreferrer">Buka PetaLintas 2.0 ↗</a>
             <a class="button secondary" href="./petalintas-v2-peta.html?tab=Menu&amp;section=tentang" target="_blank" rel="noopener noreferrer">Lihat halaman Tentang ↗</a>
@@ -166,8 +213,8 @@
       <div id="demoFrame" class="demo-embed" hidden><iframe title="Prototipe interaktif PetaLintas 2.0" loading="lazy"></iframe><p>Pratinjau ini menampilkan aplikasi di dalam bingkai. Jika terasa sempit pada HP, gunakan tombol Buka PetaLintas 2.0 di atas.</p></div>
     </section>
     <section class="section" id="penilaian">
-      <div class="section-head"><div><span class="eyebrow">04 / Masukan</span><h2>Bagaimana pendapatmu?</h2></div><span class="number">± 2 menit</span></div>
-      <div class="review-note">Nilai berdasarkan kesanmu sendiri; tidak perlu memahami GIS. Skala <strong>1 = kurang cocok</strong> sampai <strong>5 = sangat cocok</strong>. Logo yang dinilai masih konsep, bukan desain final.</div>
+      <div class="section-head"><div><span class="eyebrow">Penilaian & masukan</span><h2>Apa pendapatmu?</h2></div></div>
+      <div class="review-note">Nilai dengan jujur berdasarkan pengalamanmu. <strong>1 = kurang cocok</strong>, <strong>5 = sangat cocok</strong>. Simbol dua lintasan masih studi awal; desain akhirnya belum ditentukan.</div>
       <form id="reviewForm">
         <label class="profile-select" for="perspective">Latar belakangmu (opsional)
           <select id="perspective" name="perspective">

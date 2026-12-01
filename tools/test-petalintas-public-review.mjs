@@ -16,6 +16,10 @@ for(const [width,height] of sizes){
       assert.equal(response.status(),200);
       assert.match(await page.title(),/Bantu Nilai PetaLintas/);
       assert.ok(await page.locator("h1").isVisible());
+      assert.match(await page.locator("h1").innerText(),/Bantu menilai/);
+      assert.equal(await page.locator(".mini-mock").count(),0,"No synthetic transport diagram should be shown");
+      assert.equal(await page.locator(".brand-panel").evaluate(e=>getComputedStyle(e).boxShadow),"none");
+      assert.equal(await page.locator(".brand-panel").evaluate(e=>getComputedStyle(e,"::before").display),"none");
       assert.match(await page.locator(".brand-tag").innerText(),/Jelajahi jaringan/);
       assert.match(await page.locator(".concept-label").innerText(),/belum final/);
       assert.equal(await page.locator(".feature").count(),3);
