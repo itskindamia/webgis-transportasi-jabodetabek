@@ -35,11 +35,35 @@ for(const [width,height] of [[320,568],[390,844],[840,800],[1366,768],[1920,1080
       if(mobile){
         assert.ok(dims.nav.top>=height-84,JSON.stringify(dims));
         assert.ok(dims.sheet.width>=width-2,JSON.stringify(dims));
+        assert.ok(await page.locator("#webSidebarToggle").isHidden());
       }else{
         assert.ok(dims.app.width>=width-2,JSON.stringify(dims));
         assert.ok(dims.sheet.width>=300 && dims.sheet.width<=400,JSON.stringify(dims));
-        assert.ok(dims.search.left>=dims.sheet.right+8,JSON.stringify(dims));
         assert.ok(dims.nav.top>=0 && dims.nav.bottom<=dims.header.bottom+1,JSON.stringify(dims));
+        if(width>=1024){
+          assert.ok(Math.abs(dims.search.left-dims.sheet.left)<2,JSON.stringify(dims));
+          assert.ok(Math.abs(dims.search.right-dims.sheet.right)<2,JSON.stringify(dims));
+          assert.ok(Math.abs(dims.search.bottom-dims.sheet.top)<2,JSON.stringify(dims));
+          assert.ok(await page.locator("#webSidebarToggle").isVisible());
+          assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().view),"routes");
+          assert.ok(await page.locator("#sheetBody .route-group-toggle").count()>0);
+          await page.locator("#webSidebarToggle").click();
+          assert.ok(await page.locator("body").evaluate(e=>e.classList.contains("web-sidebar-collapsed")));
+          assert.equal(await page.locator("#webSidebarToggle").getAttribute("aria-expanded"),"false");
+          assert.equal(await page.locator("#sheet").evaluate(e=>getComputedStyle(e).visibility),"hidden");
+          await page.locator("#webSidebarToggle").click();
+          assert.ok(!await page.locator("body").evaluate(e=>e.classList.contains("web-sidebar-collapsed")));
+          assert.equal(await page.locator("#webSidebarToggle").getAttribute("aria-expanded"),"true");
+          await page.locator("#search").fill("Blok M");
+          assert.ok(await page.locator("#searchResults [data-search-stop]").count()>0);
+          await page.locator("#searchResults [data-search-stop]").first().click();
+          assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().view),"stop");
+          const pointBounds=await page.locator("#sheetBody").boundingBox();
+          assert.ok(pointBounds.width>=300);
+        }else{
+          assert.ok(dims.search.left>=dims.sheet.right+8,JSON.stringify(dims));
+          assert.ok(await page.locator("#webSidebarToggle").isHidden());
+        }
       }
       const tabs=await page.locator('.bottom-nav [data-tab]').allTextContents();
       assert.deepEqual(tabs.map(x=>x.trim()),["Peta","Atlas","Menu"]);
