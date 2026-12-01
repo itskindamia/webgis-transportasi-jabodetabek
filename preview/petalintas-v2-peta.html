@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#193650">
-  <meta name="description" content="PetaLintas 2.0 — rekonstruksi mobile-first Menu Peta, jaringan transportasi Jabodetabek.">
-  <title>PetaLintas 2.0 — Menu Peta</title>
+  <meta name="description" content="PetaLintas 2.0 — eksplorasi Peta, Atlas wilayah dan infrastruktur, serta Menu pendukung.">
+  <title>PetaLintas 2.0 — Peta · Atlas · Menu</title>
   <link rel="icon" href="../assets/icons/webgis.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="./petalintas-v2-peta.css?v=3">
+  <link rel="stylesheet" href="./petalintas-v2-peta.css?v=4">
 </head>
 <body>
 <div class="app">
@@ -17,9 +17,9 @@
       <svg viewBox="0 0 32 32" width="27" height="27" fill="none"><circle cx="6" cy="25" r="3" stroke="white" stroke-width="2.3"/><circle cx="26" cy="6" r="3" stroke="white" stroke-width="2.3"/><path d="M9 25h9a5 5 0 0 0 0-10h-6a5 5 0 0 1 0-10h11" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>
     </div>
     <div class="brand-copy"><strong>PetaLintas</strong><span>ATLAS TRANSPORTASI JABODETABEK</span></div>
-    <span class="pilot-label">V2 · PETA</span>
+    <span id="pilotLabel" class="pilot-label">V2 · PETA</span>
   </header>
-  <main class="stage">
+  <main class="stage" id="mapStage">
     <div id="map" role="application" aria-label="Peta interaktif jaringan transportasi Jabodetabek"></div>
     <section class="floating-top" aria-label="Cari dan pilih moda">
       <div class="searchbar">
@@ -55,15 +55,14 @@
       <div id="sheetBody" class="sheet-body"></div>
     </section>
   </main>
+  <main id="atlasPage" class="content-page atlas-page" aria-label="Atlas PetaLintas" hidden></main>
+  <main id="menuPage" class="content-page menu-page" aria-label="Menu PetaLintas" hidden></main>
   <nav class="bottom-nav" aria-label="Navigasi utama PetaLintas">
-    <button data-tab="Peta" class="tab" aria-current="page"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg><span>Peta</span></button>
-    <button data-tab="Jaringan" class="tab"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/></svg><span>Jaringan</span></button>
-    <button data-tab="Simpul" class="tab"><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M7 6l4 11M17 6l-4 11M7 5h10"/></svg><span>Simpul</span></button>
-    <button data-tab="Atlas" class="tab"><svg viewBox="0 0 24 24"><path d="M3 5a11 11 0 0 1 9 0 11 11 0 0 1 9 0v15a11 11 0 0 0-9 0 11 11 0 0 0-9 0zM12 5v15"/></svg><span>Atlas</span></button>
-    <button data-tab="Menu" class="tab"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
-  </nav>
-</div>
+    <button data-tab="Peta" class="tab" aria-current="page" aria-label="Peta"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg><span>Peta</span></button>
+    <button data-tab="Atlas" class="tab" aria-label="Atlas"><svg viewBox="0 0 24 24"><path d="M3 5a11 11 0 0 1 9 0 11 11 0 0 1 9 0v15a11 11 0 0 0-9 0 11 11 0 0 0-9 0zM12 5v15"/></svg><span>Atlas</span></button>
+    <button data-tab="Menu" class="tab" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
+  </nav></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./petalintas-v2-peta.js?v=3" defer></script>
+<script src="./petalintas-v2-peta.js?v=4" defer></script>
 </body>
 </html>
