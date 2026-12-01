@@ -190,7 +190,7 @@ function renderSheet(){
     h='<div class="sheet-header"><div><div class="eyebrow">'+esc(s.m)+' · TITIK TERPILIH</div><h2 class="sheet-title">'+esc(s.n)+'</h2></div><span class="'+statusClass(s.s)+'">'+esc(s.s)+'</span></div>';
     h+='<p class="sheet-description">'+esc(niceDir(s.d)||s.m)+'</p>';
     if(labels.length)h+='<div class="integration-box"><strong>Integrasi yang tercatat</strong>'+labels.map(x=>'<span>'+esc(x)+'</span>').join("")+'<p class="sheet-description" style="margin:9px 0 0">Jalur perpindahan fisik belum diverifikasi.</p></div>';
-    h+='<div class="buttons"><button class="button" data-action="summary">Kembali</button><button class="button primary" data-action="stops">Daftar titik</button></div>';
+    h+='<div class="buttons"><button class="button" data-action="summary">Kembali</button><button class="button primary" data-action="atlas-profile">Profil Atlas</button></div>';
   }else if(state.view==="stops"){
     const l=state.data.stops.filter(stopMatches);
     h='<div class="sheet-header"><div><div class="eyebrow">DAFTAR TITIK</div><h2 class="sheet-title">'+esc(r?routeName(r):"Halte & stasiun")+'</h2></div><button class="button" data-action="summary">Kembali</button></div>';
@@ -224,6 +224,156 @@ function updateLayers(){
   updateMeta();
 }
 function setView(v){state.view=v;renderSheet()}
+
+/* Peta, Atlas and Menu have separate tasks. Switching tabs preserves the Leaflet state. */
+let activeTab="Peta",atlasScreen="home",atlasQuery="",atlasMode="ALL",atlasStopId="",menuScreen="home";
+const atlasPage=$("atlasPage"),menuPage=$("menuPage");
+const menuItems=[
+  {id:"pengembangan",glyph:"◇",title:"Proyek & Pengembangan",description:"Pembangunan, rencana, usulan, dan dokumentasi jaringan",status:"Rancangan"},
+  {id:"analisis",glyph:"▥",title:"Analisis",description:"Kajian spasial, cakupan layanan, dan skenario",status:"Tahap berikutnya"},
+  {id:"data",glyph:"▤",title:"Pusat Data",description:"Dataset, metadata, sumber, dan metodologi",status:"Ringkasan tersedia"},
+  {id:"panduan",glyph:"?",title:"Panduan Penggunaan",description:"Cara menelusuri Peta dan membaca Atlas",status:"Panduan awal"},
+  {id:"tentang",glyph:"ⓘ",title:"Tentang PetaLintas",description:"Identitas, tujuan, dan cakupan platform",status:"Pratinjau"}
+];
+function navigateTab(tab){
+  if(!["Peta","Atlas","Menu"].includes(tab))return;
+  activeTab=tab;
+  $("mapStage").hidden=tab!=="Peta";
+  atlasPage.hidden=tab!=="Atlas";
+  menuPage.hidden=tab!=="Menu";
+  $("pilotLabel").textContent="V2 · "+tab.toUpperCase();
+  document.querySelectorAll(".bottom-nav [data-tab]").forEach(x=>x.setAttribute("aria-current",x.dataset.tab===tab?"page":"false"));
+  if(tab==="Peta"){
+    requestAnimationFrame(()=>{if(map){map.invalidateSize({pan:false});updateLayers()}});
+  }else if(tab==="Atlas"){
+    renderAtlas();
+  }else renderMenu();
+}
+function showAtlasStop(id){
+  atlasStopId=id;atlasScreen="facility";navigateTab("Atlas");
+}
+function openStopOnMap(id){
+  const s=state.data?.stops.find(x=>x.id===id);
+  if(!s)return;
+  navigateTab("Peta");
+  requestAnimationFrame(()=>selectStop(s));
+}
+function atlasBack(label="Kembali",target="home"){
+  return '<button class="back-button" data-atlas-nav="'+esc(target)+'" aria-label="'+esc(label)+'">‹ '+esc(label)+'</button>';
+}
+function sampleFacilityButtons(){
+  if(!state.data)return "";
+  const samples=[
+    state.data.stops.find(x=>x.n==="Blok M BCA"&&x.m==="MRT"),
+    state.data.stops.find(x=>x.n==="Blok M"&&x.m==="BRT"),
+    state.data.stops.find(x=>x.n==="ASEAN Headquarters"&&x.m==="MRT")
+  ].filter(Boolean);
+  return samples.map(s=>
+    '<button class="atlas-result" data-atlas-stop="'+esc(s.id)+'"><span class="result-code">'+esc(s.m)+'</span><span><strong>'+esc(s.n)+'</strong><small>'+esc(s.m)+' · '+esc(s.s)+'</small></span><span class="result-chevron" aria-hidden="true">›</span></button>'
+  ).join("");
+}
+function atlasUniqueStops(){
+  if(!state.data)return[];
+  const unique=new Map();
+  for(const s of state.data.stops){
+    if(atlasMode!=="ALL"&&s.m!==atlasMode)continue;
+    if(atlasQuery && !String(s.n+" "+s.stopId+" "+s.m).toLocaleLowerCase("id-ID").includes(atlasQuery.toLocaleLowerCase("id-ID")))continue;
+    const key=s.m+"|"+s.n.trim().toLocaleLowerCase("id-ID")+"|"+s.s;
+    if(!unique.has(key))unique.set(key,s);
+  }
+  return [...unique.values()].sort((a,b)=>a.n.localeCompare(b.n,"id",{numeric:true}));
+}
+function updateAtlasResults(){
+  const list=$("atlasResults"),counter=$("atlasResultCount");
+  if(!list||!counter)return;
+  const all=atlasUniqueStops(),shown=all.slice(0,40);
+  counter.textContent=all.length+' nama fasilitas sesuai pencarian';
+  list.innerHTML=shown.map(s=>
+    '<button class="atlas-result" data-atlas-stop="'+esc(s.id)+'"><span class="result-code">'+esc(s.m)+'</span><span><strong>'+esc(s.n)+'</strong><small>'+esc(s.s)+' · '+esc(s.l.length)+' lin tercatat</small></span><span class="result-chevron" aria-hidden="true">›</span></button>'
+  ).join("")+(all.length>40?'<p class="atlas-note">Menampilkan 40 hasil pertama. Persempit pencarian untuk menemukan fasilitas lainnya.</p>':'')+(!all.length?'<p class="atlas-note">Tidak ada fasilitas yang cocok. Periksa nama atau filter moda.</p>':'');
+}
+function renderAtlas(){
+  let h='<div class="content-inner">';
+  if(atlasScreen==="home"){
+    h+='<section class="atlas-hero"><span class="content-eyebrow">ATLAS PETALINTAS</span><h1>Jelajahi wilayah.<br>Pahami jaringannya.</h1><p>Profil geografis dan infrastruktur transportasi Jabodetabek dari data yang dapat dipublikasikan.</p></section>';
+    h+='<button class="atlas-search" data-atlas-nav="facilities" aria-label="Cari halte atau stasiun di Atlas"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>Cari wilayah atau infrastruktur…</button>';
+    h+='<section><div class="atlas-heading"><h2>Jelajahi Atlas</h2><small>2 kategori dapat dicoba</small></div><div class="atlas-categories">';
+    h+='<button class="atlas-category" data-atlas-nav="region"><span class="atlas-category-icon">⌖</span><strong>Profil Wilayah</strong><span>Administrasi, profil, dan jaringan wilayah</span></button>';
+    h+='<button class="atlas-category" data-atlas-nav="facilities"><span class="atlas-category-icon">▣</span><strong>Infrastruktur</strong><span>Stasiun, halte, dan layanan yang tercatat</span></button>';
+    h+='<button class="atlas-category" disabled><span class="atlas-category-icon">⇄</span><strong>Pelayanan Wilayah</strong><span>Lin yang melintas dan berhenti</span><small>Memerlukan batas administrasi</small></button>';
+    h+='<button class="atlas-category" disabled><span class="atlas-category-icon">▥</span><strong>Statistik</strong><span>Penduduk dan indikator aksesibilitas</span><small>Dataset publik berikutnya</small></button>';
+    h+='</div></section>';
+    h+='<section><div class="atlas-heading"><h2>Contoh Profil Wilayah</h2><small>Pratinjau konsep</small></div><button class="atlas-spotlight" data-atlas-nav="region"><span class="spotlight-graphic">⌖</span><span class="spotlight-text"><strong>Kecamatan Kebayoran Baru</strong><span>Jakarta Selatan · Contoh profil dan kaitannya dengan transportasi</span></span><span class="atlas-arrow" aria-hidden="true">›</span></button></section>';
+    h+='<p class="atlas-note">Atlas wilayah masih berupa rancangan. Statistik dan daftar fasilitas per kecamatan belum dihitung melalui batas administrasi.</p>';
+  }else if(atlasScreen==="region"){
+    h+=atlasBack("Atlas","home");
+    h+='<section class="atlas-profile-header"><span class="content-eyebrow">ATLAS WILAYAH · CONTOH</span><h1 class="content-title">Kebayoran Baru</h1><p class="content-lead">Kecamatan di Kota Administrasi Jakarta Selatan, Provinsi DKI Jakarta.</p><div class="atlas-meta"><span class="meta-pill">Kecamatan</span><span class="meta-pill">Jakarta Selatan</span></div></section>';
+    h+='<section class="info-card"><span class="info-label">Profil Administratif</span><div class="atlas-card-grid"><div class="atlas-stat"><span class="value">—</span><span class="stat-label">Jumlah halte/stasiun</span></div><div class="atlas-stat"><span class="value">—</span><span class="stat-label">Jumlah lin yang melayani</span></div></div><p>Statistik belum dihitung. Untuk hasil yang benar, dataset titik dan trase perlu dioverlay dengan polygon batas kecamatan terverifikasi.</p></section>';
+    h+='<section class="info-card"><span class="info-label">Contoh fasilitas sekitar Blok M</span>'+sampleFacilityButtons()+'<p class="atlas-note">Ini contoh fasilitas dari dataset Peta, bukan daftar lengkap atau hasil spatial join Kecamatan Kebayoran Baru.</p></section>';
+    h+='<section class="info-card"><strong>Profil wilayah selanjutnya</strong><p>Luas wilayah, populasi, dan indikator transportasi dapat menggunakan data publik setelah sumber, tahun, serta metodologi diverifikasi.</p></section>';
+  }else if(atlasScreen==="facilities"){
+    h+=atlasBack("Atlas","home");
+    h+='<section class="atlas-profile-header"><span class="content-eyebrow">DIREKTORI INFRASTRUKTUR</span><h1 class="content-title">Halte & Stasiun</h1><p class="content-lead">Telusuri titik fasilitas dari GeoJSON WebGIS yang sudah tersedia.</p></section>';
+    h+='<input id="atlasFacilitySearch" class="atlas-field" type="search" autocomplete="off" aria-label="Cari halte atau stasiun" placeholder="Cari nama halte atau stasiun…" value="'+esc(atlasQuery)+'">';
+    h+='<div class="atlas-selector" aria-label="Filter fasilitas berdasarkan moda">';
+    ["ALL","BRT","MRT","LRT","KRL"].forEach(m=>{h+='<button type="button" data-atlas-mode="'+m+'" aria-pressed="'+(atlasMode===m)+'">'+(m==="ALL"?"Semua":m)+'</button>'});
+    h+='</div><section><div class="atlas-heading"><h2>Hasil pencarian</h2><small id="atlasResultCount">Memuat…</small></div><div class="atlas-results" id="atlasResults"></div></section>';
+    h+='<p class="atlas-note">Fitur titik dapat merepresentasikan arah atau variasi layanan. Daftar ini belum diklasifikasi berdasarkan kecamatan.</p>';
+  }else if(atlasScreen==="facility"){
+    const s=state.data?.stops.find(x=>x.id===atlasStopId);
+    if(!s){atlasScreen="facilities";renderAtlas();return}
+    const lines=s.l.map(id=>lineById.get(id)).filter(Boolean);
+    h+=atlasBack("Infrastruktur","facilities");
+    h+='<section class="atlas-profile-header"><span class="content-eyebrow">PROFIL INFRASTRUKTUR · '+esc(s.m)+'</span><h1 class="content-title">'+esc(s.n)+'</h1><p class="content-lead">Informasi fasilitas berdasarkan atribut titik yang tersedia di PetaLintas.</p><div class="atlas-meta"><span class="meta-pill">'+esc(s.s)+'</span><span class="meta-pill">'+esc(s.m)+'</span></div></section>';
+    h+='<section class="info-card"><span class="info-label">Identitas dan jaringan</span><p>Jenis: '+esc(s.m)+' · Status: '+esc(s.s)+'</p><div class="atlas-results">';
+    lines.forEach(l=>{h+='<button class="atlas-result" data-atlas-line="'+esc(l.id)+'">'+lineBadge(l,"search-badge")+'<span><strong>'+esc(routeName(l))+'</strong><small>'+esc(l.mode)+' · '+esc(l.statuses.join(", "))+'</small></span><span class="result-chevron" aria-hidden="true">›</span></button>'});
+    h+='</div><p class="atlas-note">Alamat kelurahan/kecamatan belum ditampilkan karena belum diverifikasi dengan batas administrasi.</p></section>';
+    h+='<button class="atlas-action" data-open-map-stop="'+esc(s.id)+'">Lihat lokasi di Peta ↗</button>';
+  }
+  atlasPage.innerHTML=h+'</div>';
+  if(atlasScreen==="facilities")updateAtlasResults();
+}
+function renderMenu(){
+  let h='<div class="content-inner">';
+  if(menuScreen==="home"){
+    h+='<header class="menu-hero"><span class="content-eyebrow">PUSAT FITUR</span><h1 class="content-title">Menu PetaLintas</h1><p class="content-lead">Informasi pengembangan, sumber data, panduan, dan fitur pelengkap.</p></header><section class="menu-list">';
+    menuItems.forEach(x=>{h+='<button class="menu-item" data-menu-nav="'+esc(x.id)+'"><span class="menu-item-icon">'+esc(x.glyph)+'</span><span class="menu-item-main"><strong>'+esc(x.title)+'</strong><small>'+esc(x.description)+'</small></span><span class="menu-item-chevron" aria-hidden="true">›</span></button>'});
+    h+='</section><p class="menu-footnote">PetaLintas 2.0 · Preview independen · Data tata ruang internal tidak digunakan</p>';
+  }else{
+    const x=menuItems.find(y=>y.id===menuScreen);
+    if(!x){menuScreen="home";renderMenu();return}
+    h+='<button class="back-button" data-menu-nav="home">‹ Menu</button><section class="atlas-profile-header"><span class="content-eyebrow">PETALINTAS · '+esc(x.status).toUpperCase()+'</span><h1 class="content-title">'+esc(x.title)+'</h1><p class="content-lead">'+esc(x.description)+'.</p></section>';
+    if(x.id==="data"&&state.data){
+      h+='<section class="info-card"><span class="info-label">Data tampilan preview</span><div class="atlas-card-grid"><div class="atlas-stat"><span class="value">'+state.data.routes.length+'</span><span class="stat-label">Lin</span></div><div class="atlas-stat"><span class="value">'+state.data.stops.length+'</span><span class="stat-label">Fitur titik</span></div></div><p>Data berasal dari GeoJSON proyek PetaLintas yang disederhanakan untuk tampilan. Ini bukan statistik wilayah dan bukan GTFS.</p><div class="atlas-placeholder">Sumber: data/brt_route.geojson, data/brt_stop.geojson, data/rail_route.geojson, data/rail_stop.geojson.</div></section>';
+    }else if(x.id==="panduan"){
+      h+='<section class="info-card"><strong>Memulai eksplorasi</strong><p>Buka tab Peta untuk mencari lin dan halte. Gunakan Filter status untuk membedakan jaringan operasional dan rencana. Buka tab Atlas untuk profil fasilitas dan contoh wilayah, lalu gunakan tombol Lihat di Peta.</p><button class="atlas-action" data-jump-tab="Peta">Jelajahi Peta ↗</button></section>';
+    }else if(x.id==="tentang"){
+      h+='<section class="info-card"><strong>PetaLintas</strong><p>Platform eksplorasi geospasial jaringan transportasi Jabodetabek, dengan Atlas yang nantinya menghubungkan informasi wilayah dan fasilitas.</p><p>Preview ini bukan situs resmi operator transportasi. Status, geometri, dan metadata perlu ditelusuri kembali ke sumber masing-masing untuk penggunaan analitis.</p></section>';
+    }else{
+      h+='<section class="info-card"><strong>Fitur dalam tahap perancangan</strong><p>Halaman ini disiapkan sebagai tempat pengembangan selanjutnya. Belum tersedia data dan analisis yang dapat dipublikasikan untuk fitur ini.</p></section>';
+    }
+  }
+  menuPage.innerHTML=h+'</div>';
+}
+function bindPages(){
+  atlasPage.addEventListener("click",e=>{
+    const button=e.target.closest("button");if(!button)return;
+    if(button.dataset.atlasNav){atlasScreen=button.dataset.atlasNav;atlasPage.scrollTop=0;renderAtlas()}
+    else if(button.dataset.atlasMode){atlasMode=button.dataset.atlasMode;atlasPage.querySelectorAll("[data-atlas-mode]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.atlasMode===atlasMode)));updateAtlasResults()}
+    else if(button.dataset.atlasStop)showAtlasStop(button.dataset.atlasStop);
+    else if(button.dataset.openMapStop)openStopOnMap(button.dataset.openMapStop);
+    else if(button.dataset.atlasLine){navigateTab("Peta");requestAnimationFrame(()=>chooseLine(button.dataset.atlasLine))}
+  });
+  atlasPage.addEventListener("input",e=>{
+    if(e.target.id==="atlasFacilitySearch"){atlasQuery=e.target.value;updateAtlasResults()}
+  });
+  menuPage.addEventListener("click",e=>{
+    const button=e.target.closest("button");if(!button)return;
+    if(button.dataset.menuNav){menuScreen=button.dataset.menuNav;menuPage.scrollTop=0;renderMenu()}
+    else if(button.dataset.jumpTab)navigateTab(button.dataset.jumpTab);
+  });
+}
+
 function bind(){
   $("modes").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(b){clearSearch();setMode(b.dataset.mode)}});
   $("filterButton").addEventListener("click",()=>setView("filters"));
@@ -244,6 +394,7 @@ function bind(){
     }
     else if(b.dataset.line)chooseLine(b.dataset.line);
     else if(b.dataset.stop){const s=state.data.stops.find(x=>x.id===b.dataset.stop);selectStop(s)}
+    else if(b.dataset.action==="atlas-profile"&&state.stop)showAtlasStop(state.stop.id);
     else if(b.dataset.dir)chooseDirection(b.dataset.dir);
     else if(b.dataset.action==="clear"){state.line=null;state.dir="ALL";state.stop=null;updateLayers();setView("summary")}
     else if(["summary","routes","filters","stops"].includes(b.dataset.action))setView(b.dataset.action);
@@ -257,12 +408,8 @@ function bind(){
     if(b.dataset.searchStop)selectStop(state.data.stops.find(x=>x.id===b.dataset.searchStop));
   });
   document.addEventListener("keydown",e=>{if(e.key==="Escape")clearSearch()});
-  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
-    document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-current",x===b?"page":"false"));
-    if(b.dataset.tab==="Peta")setView("summary");
-    else if(b.dataset.tab==="Jaringan"){setView("routes")}
-    else {state.notice=b.dataset.tab;setView("notice")}
-  }));
+  document.querySelectorAll(".bottom-nav [data-tab]").forEach(b=>b.addEventListener("click",()=>navigateTab(b.dataset.tab)));
+  bindPages();
   map.on("zoomend",updateLayers);
 }
 async function init(){
@@ -271,6 +418,7 @@ async function init(){
   map=L.map("map",{zoomControl:false,preferCanvas:true,attributionControl:true}).setView(DEFAULT_CENTER,DEFAULT_ZOOM);
   tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',className:"map-muted"}).addTo(map);
   bind();
+  renderAtlas();renderMenu();
   try{
     activeFetch=fetch("./data/petalintas-v2-peta.json");
     const response=await activeFetch;if(!response.ok)throw new Error("HTTP "+response.status);
@@ -284,8 +432,8 @@ async function init(){
       layer.on("click",()=>selectStop(s));
       return{info:s,layer};
     });
-    updateLayers();renderSheet();
-    window.__petalintasPilot={getState:()=>({mode:state.mode,status:state.status,line:state.line,dir:state.dir,view:state.view}),dataCounts:()=>({routes:d.routes.length,segments:d.segments.length,stops:d.stops.length})};
+    updateLayers();renderSheet();renderAtlas();renderMenu();
+    window.__petalintasPilot={getState:()=>({mode:state.mode,status:state.status,line:state.line,dir:state.dir,view:state.view,tab:activeTab,atlasScreen,menuScreen}),dataCounts:()=>({routes:d.routes.length,segments:d.segments.length,stops:d.stops.length}),mapView:()=>({center:map.getCenter(),zoom:map.getZoom()})};
   }catch(err){
     meta.textContent="Data tidak dapat dimuat";
     body.innerHTML='<h2 class="sheet-title">Peta belum tersedia</h2><p class="sheet-description">Gagal memuat data jaringan. Periksa koneksi dan muat ulang halaman.</p>';
