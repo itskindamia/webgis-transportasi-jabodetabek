@@ -128,7 +128,23 @@ function cleanIntegration(x){
   }).filter(Boolean);
   return [...new Set(labels)].slice(0,8);
 }
-function visibleRoutes(){return state.data?.routes.filter(lineMatches).sort((a,b)=>a.mode.localeCompare(b.mode)||routeName(a).localeCompare(routeName(b),"id"))||[]}
+const MODE_ORDER=["BRT","MRT","LRT","KRL"];
+const collapsedRouteGroups=new Set();
+function numericBrtCode(route){
+  const id=String(route?.id||"");
+  const match=/^BRT_(\\d+)(?:_|$)/.exec(id);
+  return match?Number(match[1]):Number.POSITIVE_INFINITY;
+}
+function compareRoutes(a,b){
+  const groupDiff=MODE_ORDER.indexOf(a.mode)-MODE_ORDER.indexOf(b.mode);
+  if(groupDiff)return groupDiff;
+  if(a.mode==="BRT"){
+    const diff=numericBrtCode(a)-numericBrtCode(b);
+    if(!Number.isNaN(diff)&&diff!==0)return diff;
+  }
+  return routeName(a).localeCompare(routeName(b),"id",{numeric:true})||a.id.localeCompare(b.id,"id");
+}
+function visibleRoutes(){return state.data?.routes.filter(lineMatches).sort(compareRoutes)||[]}
 function renderSheet(){
   if(!state.data){body.innerHTML='<div class="eyebrow">PetaLintas 2.0</div><h2 class="sheet-title">Memuat peta...</h2><p class="sheet-description">Menyiapkan jaringan transportasi.</p>';return}
   sheet.classList.toggle("tall",["routes","stops","filters","notice"].includes(state.view));
@@ -152,7 +168,15 @@ function renderSheet(){
   }else if(state.view==="routes"){
     h='<div class="sheet-header"><div><div class="eyebrow">DAFTAR JARINGAN</div><h2 class="sheet-title">Pilih lin</h2></div><button class="button" data-action="summary">Tutup</button></div>';
     h+='<p class="sheet-description">'+routes.length+' lin sesuai filter '+esc(state.status==="ALL"?"semua status":state.status)+'. Pilih untuk menonjolkan trase.</p><div class="sheet-list">';
-    routes.forEach(x=>{h+='<button class="list-row" data-line="'+esc(x.id)+'">'+lineBadge(x)+'<span><strong>'+esc(routeName(x))+'</strong><small>'+esc(x.mode)+' · '+esc(x.statuses.join(", "))+'</small></span><span class="end">›</span></button>'});
+    MODE_ORDER.forEach(mode=>{
+      const group=routes.filter(x=>x.mode===mode);
+      if(!group.length)return;
+      const expanded=!collapsedRouteGroups.has(mode);
+      h+='<section class="route-group" aria-label="Jaringan '+esc(mode)+'"><button class="route-group-toggle" data-group="'+esc(mode)+'" aria-expanded="'+expanded+'" aria-controls="route-group-'+esc(mode)+'"><span class="route-group-name">'+esc(mode)+'</span><span class="route-group-count">'+group.length+' lin</span><span class="route-group-arrow" aria-hidden="true">'+(expanded?'⌄':'›')+'</span></button>';
+      h+='<div id="route-group-'+esc(mode)+'" class="route-group-items" '+(expanded?'':'hidden')+'>';
+      if(expanded)group.forEach(x=>{h+='<button class="list-row" data-line="'+esc(x.id)+'">'+lineBadge(x)+'<span><strong>'+esc(routeName(x))+'</strong><small>'+esc(x.mode)+' · '+esc(x.statuses.join(", "))+'</small></span><span class="end">›</span></button>'});
+      h+='</div></section>';
+    });
     h+='</div>';
     if(!routes.length)h+='<div class="note">Belum ada lin dengan kombinasi filter ini. Coba status lain.</div>';
   }else if(state.view==="filters"){
@@ -209,7 +233,16 @@ function bind(){
   $("sheetHandle").addEventListener("click",()=>setView(sheet.classList.contains("tall")?"summary":"routes"));
   body.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;
-    if(b.dataset.line)chooseLine(b.dataset.line);
+    if(b.dataset.group){
+      const mode=b.dataset.group;
+      if(!MODE_ORDER.includes(mode))return;
+      const previousScroll=body.scrollTop;
+      if(collapsedRouteGroups.has(mode))collapsedRouteGroups.delete(mode);
+      else collapsedRouteGroups.add(mode);
+      renderSheet();
+      body.scrollTop=Math.max(0,Math.min(previousScroll,body.scrollHeight-body.clientHeight));
+    }
+    else if(b.dataset.line)chooseLine(b.dataset.line);
     else if(b.dataset.stop){const s=state.data.stops.find(x=>x.id===b.dataset.stop);selectStop(s)}
     else if(b.dataset.dir)chooseDirection(b.dataset.dir);
     else if(b.dataset.action==="clear"){state.line=null;state.dir="ALL";state.stop=null;updateLayers();setView("summary")}
