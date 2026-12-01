@@ -85,6 +85,7 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().view),"stop");
       assert.ok((await page.evaluate(()=>window.__petalintasPilot.mapView().zoom))>=previousZoom);
       await page.locator('button[data-tab="Atlas"]').click();
+      await page.locator('#atlasPage [data-atlas-nav="facilities"]').click();
       await page.locator('#atlasPage [data-atlas-nav="home"]').click();
       assert.equal(await page.locator("#atlasPage .atlas-category").count(),4);
       await page.locator('#atlasPage [data-atlas-nav="region"]').first().click();
