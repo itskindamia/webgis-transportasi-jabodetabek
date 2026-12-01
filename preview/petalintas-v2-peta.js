@@ -1,6 +1,8 @@
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
+const isDesktopWeb=()=>document.body.classList.contains("petalintas-site") && window.matchMedia("(min-width:1024px)").matches;
+const desktopSidebarWidth=()=>document.body.classList.contains("web-sidebar-collapsed")?0:$("sheet").getBoundingClientRect().width;
 const sheet=$("sheet"),body=$("sheetBody"),search=$("search"),results=$("searchResults"),meta=$("metaText");
 const DEFAULT_CENTER=[-6.235,106.840],DEFAULT_ZOOM=11;
 const STATUSES=["Eksisting","Dalam Pembangunan","Rencana","Usulan","Skenario","Nonaktif"];
@@ -38,6 +40,14 @@ const stopMatches=s=>(state.mode==="ALL"||s.m===state.mode)&&(state.status==="AL
 const segmentMatches=s=>(state.mode==="ALL"||lineById.get(s.id)?.mode===state.mode)&&(state.status==="ALL"||s.s===state.status);
 function fitBounds(bounds,maxZoom=13){
   if(!map||!bounds?.isValid())return;
+  if(isDesktopWeb()){
+    const sidebar=desktopSidebarWidth();
+    map.fitBounds(bounds.pad(.07),{
+      paddingTopLeft:[sidebar+32,76],paddingBottomRight:[36,36],
+      maxZoom,animate:false
+    });
+    return;
+  }
   const h=map.getSize().y,top=Math.min(135,Math.round(h*.32)),bottom=Math.min(sheet.getBoundingClientRect().height+30,Math.round(h*.5));
   map.fitBounds(bounds.pad(.07),{paddingTopLeft:[20,top],paddingBottomRight:[20,bottom],maxZoom,animate:false});
 }
@@ -97,6 +107,11 @@ function selectStop(s){
   // Pan towards the visible region, above the sheet and below the search controls.
   requestAnimationFrame(()=>{
     if(state.stop!==s)return;
+    if(isDesktopWeb()){
+      const sidebar=desktopSidebarWidth();
+      if(sidebar>0)map.panBy([-sidebar/2,0],{animate:false});
+      return;
+    }
     const h=map.getSize().y,stageTop=$("map").getBoundingClientRect().top;
     const searchBottom=$("modes").getBoundingClientRect().bottom-stageTop+15;
     const visibleBottom=h-sheet.getBoundingClientRect().height-14;
@@ -438,6 +453,7 @@ async function init(){
       layer.on("click",()=>selectStop(s));
       return{info:s,layer};
     });
+    if(isDesktopWeb()&&state.view==="summary")state.view="routes";
     updateLayers();renderSheet();renderAtlas();renderMenu();
     window.__petalintasPilot={getState:()=>({mode:state.mode,status:state.status,line:state.line,dir:state.dir,view:state.view,tab:activeTab,atlasScreen,menuScreen}),dataCounts:()=>({routes:d.routes.length,segments:d.segments.length,stops:d.stops.length}),mapView:()=>({center:map.getCenter(),zoom:map.getZoom()})};
   }catch(err){
