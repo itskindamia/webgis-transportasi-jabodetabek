@@ -180,8 +180,11 @@
           </select>
         </label>
         <div class="rating-grid" id="ratingGrid"></div>
-        <label class="comment-label" for="comment">Masukan atau saran perbaikan (opsional)</label>
-        <textarea id="comment" name="comment" class="comment" maxlength="1500" placeholder="Apa yang sudah menarik? Apa yang menurutmu membingungkan, atau perlu diubah?"></textarea>
+        <label class="comment-label" for="featureWish">Apa yang ingin kamu lihat atau gunakan di PetaLintas? (opsional)</label>
+        <p class="rating-help">Misalnya jaringan dari kota lain, informasi integrasi, data jadwal, fitur pencarian, atau hal baru yang kamu butuhkan.</p>
+        <textarea id="featureWish" name="featureWish" class="comment" maxlength="1500" placeholder="Aku ingin PetaLintas punya fitur atau informasi tentang..."></textarea>
+        <label class="comment-label" for="comment">Catatan atau masukan lainnya (opsional)</label>
+        <textarea id="comment" name="comment" class="comment" maxlength="1500" placeholder="Apa yang sudah menarik? Apa yang perlu diperbaiki? Ada saran lain?"></textarea>
         <div class="review-actions">
           <button type="button" class="button" id="shareReview">Bagikan penilaian</button>
           <button type="button" class="button secondary" id="copyReview">Salin hasil</button>
@@ -231,7 +234,7 @@
       if(!validReview())return null;
       const lines=["PENILAIAN PETALINTAS","Pratinjau identitas dan aplikasi","", "Latar belakang: "+$("perspective").value, ""];
       criteria.forEach(([id,label])=>lines.push(label+": "+document.querySelector('input[name="'+id+'"]:checked').value+"/5"));
-      lines.push("","Saran: "+($("comment").value.trim()||"(tidak diisi)"),"","Pratinjau: "+baseUrl.toString());
+      lines.push("","Fitur atau informasi yang diinginkan: "+($("featureWish").value.trim()||"(tidak diisi)"),"","Catatan atau masukan lainnya: "+($("comment").value.trim()||"(tidak diisi)"),"","Pratinjau: "+baseUrl.toString());
       const output=lines.join("\n");$("reviewOutput").textContent=output;$("reviewOutput").hidden=false;return output;
     }
     async function copy(value){

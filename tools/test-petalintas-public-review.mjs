@@ -33,6 +33,7 @@ for(const [width,height] of sizes){
         assert.ok(await page.locator('input[name="'+name+'"][value="'+(i+1)+'"]').isChecked());
       }
       await page.locator("#perspective").selectOption("Penggemar transportasi");
+      await page.locator("#featureWish").fill("Tambahkan jaringan Bandung Raya dan jadwal bus.");
       await page.locator("#comment").fill("Tolong perjelas peta dan Atlas.");
       await page.locator("#copyReview").click();
       const review=await page.locator("#reviewOutput").innerText();
@@ -40,6 +41,9 @@ for(const [width,height] of sizes){
       assert.match(review,/Nama PetaLintas: 1\/5/);
       assert.match(review,/Tampilan dan navigasi: 5\/5/);
       assert.match(review,/Penggemar transportasi/);
+      assert.match(review,/Fitur atau informasi yang diinginkan:/);
+      assert.match(review,/Tambahkan jaringan Bandung Raya dan jadwal bus/);
+      assert.match(review,/Catatan atau masukan lainnya:/);
       assert.match(review,/Tolong perjelas peta dan Atlas/);
       assert.match(review,/petalintas-public-review.html/);
       await page.locator("#loadFrame").click();
