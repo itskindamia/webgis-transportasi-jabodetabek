@@ -40,7 +40,7 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       assert.deepEqual(await page.evaluate(()=>{const s=window.__petalintasPilot.getState();return [s.line,s.status,s.mode]}),[null,"Eksisting","ALL"]);
       await page.locator('button[data-action="routes"]').click();
       const grouping=await page.evaluate(()=>{
-        const headers=[...document.querySelectorAll(".route-group-toggle")].map(x=>({mode:x.dataset.group,count:Number(x.querySelector(".route-group-count")?.textContent.match(/\\d+/)?.[0]||0)}));
+        const headers=[...document.querySelectorAll(".route-group-toggle")].map(x=>({mode:x.dataset.group,count:Number(x.querySelector(".route-group-count")?.textContent.match(/\d+/)?.[0]||0)}));
         const brt=[...document.querySelectorAll('#route-group-BRT [data-line]')].map(x=>Number(x.dataset.line.replace("BRT_","")));
         return {headers,brt};
       });
