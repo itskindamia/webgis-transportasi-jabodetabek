@@ -132,7 +132,7 @@ const MODE_ORDER=["BRT","MRT","LRT","KRL"];
 const collapsedRouteGroups=new Set();
 function numericBrtCode(route){
   const id=String(route?.id||"");
-  const match=/^BRT_(\\d+)(?:_|$)/.exec(id);
+  const match=/^BRT_(\d+)(?:_|$)/.exec(id);
   return match?Number(match[1]):Number.POSITIVE_INFINITY;
 }
 function compareRoutes(a,b){
