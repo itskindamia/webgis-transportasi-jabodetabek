@@ -160,3 +160,46 @@ button:disabled{cursor:default;opacity:.5}.app{width:100%;height:100vh;height:10
 .menu-footnote{font-size:10px;color:#879aa5;text-align:center;line-height:1.5;padding:6px 0}
 @media(min-width:700px){.content-page{padding:26px 24px 40px}.content-inner{gap:22px}.atlas-hero{padding:27px 24px}}
 @media(max-height:650px){.content-page{padding-top:12px}.atlas-hero{padding:15px 14px}.atlas-hero h1{font-size:24px}.atlas-category{min-height:102px;padding:11px}}
+
+
+/* PetaLintas brand profile, nested only in Menu. */
+.about-hero{background:#193650;color:#fff;border-radius:19px;padding:19px 16px 22px;text-align:center;display:flex;align-items:center;flex-direction:column;gap:0;overflow:hidden;position:relative}
+.about-hero:before{content:"";position:absolute;pointer-events:none;left:-50px;top:20px;width:155px;height:155px;border-radius:50%;border:1px solid #ffffff1e}
+.about-hero-kicker{font-size:10px;font-weight:700;letter-spacing:1.4px;color:#abced6}
+.about-symbol{width:170px;height:92px;display:grid;place-items:center;margin:7px auto 0;max-width:100%}
+.about-symbol svg{width:100%;height:100%}
+.about-hero h1{font-size:31px;color:#fff;letter-spacing:-.8px;font-weight:800;margin:0}
+.about-tagline{font-size:12px;color:#d4e8eb;margin:7px 0 0}
+.about-hero-rule{width:48px;height:2px;border-radius:3px;background:#4fc2c5;margin:17px 0 13px}
+.about-hero-description{color:#d6e8eb;line-height:1.55;max-width:290px;font-size:12px;margin:0}
+.about-concept-tag{font-size:10px;margin-top:17px;border:1px solid #ffffff33;color:#c5dce1;border-radius:999px;padding:5px 10px}
+.about-section{display:grid;gap:10px;background:#fff;border:1px solid #e2eaed;border-radius:15px;padding:17px 15px}
+.about-section-heading{display:flex;align-items:center;gap:10px;margin:0 0 3px}
+.about-section-index{color:#087f8c;font-weight:800;font-size:11px;padding:7px 8px;border-radius:8px;background:#e8f3f4}
+.about-section h2{font-size:15px;font-weight:800;letter-spacing:-.15px;margin:0;color:#193650}
+.about-section p{font-size:12px;line-height:1.6;color:#5b7481;margin:0}
+.about-definitions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.about-definitions>div{padding:11px;border-radius:11px;background:#f0f6f7;display:grid;gap:5px}
+.about-definitions strong{font-size:13px;color:#193650}
+.about-definitions span{font-size:11px;line-height:1.45;color:#5e7985}
+.about-facts{margin:0;display:grid}
+.about-facts>div{display:grid;grid-template-columns:103px minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid #e9eef0;line-height:1.45}
+.about-facts>div:first-child{padding-top:0}
+.about-facts>div:last-child{border:0;padding-bottom:0}
+.about-facts dt{color:#6b8590;font-size:11px}
+.about-facts dd{margin:0;font-size:12px;color:#193650;font-weight:700}
+.about-swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.about-swatches>div{display:grid;gap:4px;min-width:0}
+.about-swatch{display:block;width:100%;height:36px;border-radius:8px;border:1px solid #0000000d}
+.about-swatches strong{font-size:10px;line-height:1.35;color:#193650}
+.about-swatches small{font-size:9px;line-height:1.3;color:#69828e}
+.about-section .about-helper{font-size:11px;color:#68818c}
+.about-links{display:grid;gap:8px}
+.about-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:#193650;border:1px solid #e2eaed;border-radius:11px;padding:12px 13px}
+.about-links a:focus-visible{outline:3px solid #e6a04b;outline-offset:2px}
+.about-links a span:first-child{display:grid;gap:4px}
+.about-links strong{font-size:12px}
+.about-links small{font-size:11px;line-height:1.4;color:#6b8490}
+.about-links a>span:last-child{font-size:18px;color:#087f8c}
+.about-disclaimer{background:#eef4f6;border-left:3px solid #a8c4cf;padding:12px 14px;font-size:11px;line-height:1.5;color:#58737f;border-radius:0 9px 9px 0;margin:0}
+@media(max-width:350px){.about-swatches{grid-template-columns:repeat(2,minmax(0,1fr))}.about-facts>div{grid-template-columns:87px minmax(0,1fr)}}

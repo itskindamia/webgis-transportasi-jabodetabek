@@ -103,6 +103,18 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       await page.locator('#menuPage [data-menu-nav="data"]').click();
       assert.match(await page.locator("#menuPage").innerText(),/28/);
       assert.match(await page.locator("#menuPage").innerText(),/503/);
+      await page.locator('#menuPage [data-menu-nav="home"]').click();
+      await page.locator('#menuPage [data-menu-nav="tentang"]').click();
+      assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().menuScreen),"tentang");
+      const about=await page.locator("#menuPage").innerText();
+      for(const phrase of ["PetaLintas","Jelajahi jaringan. Pahami keterhubungan.","Filosofi nama","Informasi proyek","Identitas visual","Sumber & kredit","Simbol masih konsep"]){
+        assert.ok(about.includes(phrase),"Missing About section: "+phrase);
+      }
+      assert.equal(await page.locator("#menuPage .about-links a").count(),2);
+      assert.equal(await page.locator("#menuPage .about-symbol svg").count(),1);
+      assert.equal(await page.locator("#menuPage .about-swatches>div").count(),4);
+      await page.locator('#menuPage [data-menu-nav="home"]').click();
+      assert.equal(await page.locator("#menuPage .menu-item").count(),5);
       await page.locator('button[data-tab="Peta"]').click();
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().view),"stop");
       assert.ok(await page.evaluate(()=>!document.querySelector("#mapStage").hidden));
@@ -111,6 +123,16 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       assert.ok(sizes.atlas<=width+1,JSON.stringify(sizes));
       assert.ok(sizes.menu<=width+1,JSON.stringify(sizes));
       assert.deepEqual(errors,[]);
+      if(width===390){
+        await page.goto(URL+"?tab=Menu&section=tentang",{waitUntil:"domcontentloaded",timeout:30000});
+        await page.waitForFunction(()=>Boolean(window.__petalintasPilot),{timeout:15000});
+        const deepState=await page.evaluate(()=>window.__petalintasPilot.getState());
+        assert.equal(deepState.tab,"Menu");
+        assert.equal(deepState.menuScreen,"tentang");
+        assert.equal(await page.locator(".bottom-nav [data-tab='Menu']").getAttribute("aria-current"),"page");
+        assert.ok(await page.locator("#menuPage #about-heading").isVisible());
+        assert.ok(!await page.locator("#mapStage").isVisible());
+      }
       await ctx.close();
     }finally{await browser.close()}
   })
