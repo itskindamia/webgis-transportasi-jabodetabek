@@ -1,0 +1,125 @@
+/*
+ * PetaLintas public website — application-specific editorial presentation.
+ * Preserves the V2 Peta/Atlas/Menu interactions while avoiding an ornamental landing page.
+ * The crossing-route mark is a provisional project symbol, not a registered brand/logo.
+ */
+:root{
+  --navy:#193650;--teal:#087f8c;--ink:#243d4b;
+  --muted:#5a727d;--line:#d6e1e4;--shadow:0 2px 9px rgba(25,54,80,.12);
+}
+.app{background:#fff}
+.header{background:#fff;border-bottom:1px solid #dce5e7;box-shadow:none}
+.brand-icon{border-radius:6px;width:38px;height:38px}
+.brand-copy strong{letter-spacing:-.45px;font-weight:800}
+.brand-copy span{font-size:9px;letter-spacing:.6px;color:#637a84;font-weight:700}
+.pilot-label{display:none!important}
+.searchbar,.search-results,.filter-panel{box-shadow:0 2px 10px #19365016!important}
+.searchbar{border-color:#d9e4e7;border-radius:8px}
+.mode-chip{border-radius:5px}
+.map-button,.map-controls .map-button{border-radius:6px;box-shadow:0 1px 4px #19365017}
+.floating-meta{border-radius:6px;box-shadow:0 1px 7px #19365014}
+.bottom-sheet{box-shadow:0 -2px 12px #1936501c;border-radius:12px 12px 0 0}
+.sheet-handle{border-radius:12px 12px 0 0}
+.status-tag,.meta-pill{border-radius:4px}
+.line-badge,.line-badge-featured,.search-badge{border-radius:6px;box-shadow:none}
+.list-row,.route-group-toggle,.search-row,.atlas-result{border-radius:6px}
+.route-group-toggle{background:#f1f5f5}
+.button,.atlas-action,.back-button{border-radius:6px}
+.tab{font-weight:700}
+.content-page{background:#fff;color:var(--ink)}
+.content-inner{gap:17px}
+.content-eyebrow{letter-spacing:.6px;text-transform:none;font-size:11px}
+.content-title{letter-spacing:-.35px}
+.atlas-hero{
+  background:#f0f6f6;color:#193650;border:1px solid #d4e3e5;
+  border-left:4px solid #087f8c;border-radius:5px;padding:21px 18px;
+}
+.atlas-hero:before,.about-hero:before{display:none!important}
+.atlas-hero .content-eyebrow{color:#087f8c}
+.atlas-hero h1{color:#193650}
+.atlas-hero p{color:#57717b;max-width:520px}
+.atlas-category,.atlas-spotlight,.info-card,.about-section{
+  border-radius:6px;box-shadow:none!important;
+}
+.atlas-category{min-height:118px}
+.atlas-category-icon,.menu-item-icon{border-radius:5px}
+.menu-item{border-radius:6px;min-height:68px}
+.menu-list{gap:7px}
+.menu-hero{padding-bottom:5px}
+.about-hero{border-radius:6px}
+.about-concept-tag{border-radius:3px}
+.about-links a,.about-definitions>div,.about-swatch,.atlas-stat,.atlas-placeholder{border-radius:5px}
+.atlas-results{gap:6px}
+.atlas-action{box-shadow:none}
+@media(max-width:839px){
+  .header{height:58px}
+  .brand-icon{width:35px;height:35px}
+  .brand-copy strong{font-size:19px}
+  .brand-copy span{font-size:8px}
+  .bottom-nav{height:calc(60px + env(safe-area-inset-bottom));}
+  .content-page{padding:17px 14px 28px}
+  .content-inner{gap:15px}
+  .atlas-hero{padding:18px 15px}
+  .atlas-category{min-height:110px}
+  .line-badge{inline-size:38px;block-size:38px;font-size:15px}
+  .line-badge-featured{inline-size:42px;block-size:42px;font-size:16px}
+  .search-badge{inline-size:32px;block-size:32px;font-size:12px}
+}
+@media(min-width:840px){
+  html,body{background:#fff!important}
+  .app{
+    max-width:none!important;width:100%!important;margin:0!important;
+    border:0!important;box-shadow:none!important;position:relative;
+  }
+  .header{height:64px;padding:10px 330px 10px 21px;min-height:64px}
+  .brand-copy strong{font-size:21px}
+  .brand-copy span{font-size:10px}
+  .bottom-nav{
+    position:absolute;top:0;right:10px;bottom:auto;
+    width:300px;height:64px;padding:0;border:0;z-index:1250;
+    box-shadow:none;background:transparent;display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .tab{
+    background:transparent;font-size:12px;
+    border-bottom:3px solid transparent;flex-direction:row;gap:8px;
+  }
+  .tab[aria-current=page]{border-bottom-color:#087f8c}
+  .tab svg{height:18px;width:18px}
+  .stage{background:#eef3f4}
+  .bottom-sheet,.bottom-sheet.tall{
+    position:absolute;left:0;right:auto;top:0;bottom:0;
+    width:340px;max-width:33vw;max-height:100%!important;
+    height:100%!important;border-radius:0;box-shadow:none;
+    border-right:1px solid #d6e1e4;display:flex;
+    flex-direction:column;overflow:hidden;
+  }
+  .sheet-handle{display:none}
+  .sheet-body,.bottom-sheet.tall .sheet-body{
+    flex:1 1 auto;min-height:0;padding:20px 16px 25px;
+    overflow-y:auto;overscroll-behavior:contain;
+  }
+  .floating-top{
+    left:calc(min(340px, 33vw) + 18px);right:auto;
+    width:min(445px, calc(100% - min(340px, 33vw) - 105px));
+  }
+  .floating-meta{left:calc(min(340px, 33vw) + 18px);max-width:470px;top:145px}
+  .map-controls{right:18px;top:20px}
+  .content-page{padding:35px 25px 45px}
+  .content-inner{max-width:850px;gap:22px}
+  .content-title{font-size:30px}
+  .atlas-hero{padding:24px 27px}
+  .atlas-hero h1{font-size:30px}
+  .atlas-hero p{font-size:13px}
+  .atlas-category{min-height:128px}
+  .about-hero{padding:27px 20px}
+}
+@media(min-width:1280px){
+  .bottom-sheet,.bottom-sheet.tall{width:365px;max-width:365px}
+  .floating-top{left:386px;width:450px}
+  .floating-meta{left:386px}
+  .content-inner{max-width:950px}
+}
+@media(max-width:340px){
+  .brand-copy span{font-size:7px;letter-spacing:.25px}
+}
