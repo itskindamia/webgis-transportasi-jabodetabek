@@ -123,3 +123,107 @@
 @media(max-width:340px){
   .brand-copy span{font-size:7px;letter-spacing:.25px}
 }
+
+
+/* Desktop web mode: a real search/directory sidebar and independent map canvas.
+ * All rules are scoped to wide screens; mobile/tablet keep the established sheet. */
+.web-map-toolbar,.web-sidebar-heading{display:none}
+@media(min-width:1024px){
+  .petalintas-site .app{--site-search-height:164px}
+  .web-sidebar-heading{
+    display:flex;flex-direction:column;gap:3px;
+    padding:2px 2px 11px;color:#193650;
+  }
+  .web-sidebar-heading strong{font-size:14px;font-weight:800;line-height:1.2}
+  .web-sidebar-heading small{font-size:11px;color:#67808b;line-height:1.35}
+  .petalintas-site .floating-top{
+    position:absolute;z-index:970;
+    top:0;left:0;right:auto;width:var(--site-sidebar);
+    height:var(--site-search-height);max-height:none;
+    background:#fff;border-right:1px solid #d6e1e4;
+    border-bottom:1px solid #dce5e7;
+    padding:15px 15px 11px;overflow:visible;
+    display:block;transform:none;
+  }
+  .petalintas-site .searchbar{
+    box-shadow:none!important;height:42px;border:1px solid #cddce0;
+    border-radius:5px;
+  }
+  .petalintas-site .searchbar input{font-size:12px}
+  .petalintas-site .modes{
+    padding:10px 0 0;gap:6px;
+    justify-content:space-between;overflow:visible;
+  }
+  .petalintas-site .mode-chip{
+    min-width:0;flex:1;padding:0 4px;height:32px;
+    font-size:11px;box-shadow:none;border-radius:5px;
+    border-color:#d6e2e5;
+  }
+  .petalintas-site .search-results{
+    position:absolute;left:15px;right:15px;top:100px;
+    z-index:1300;max-height:min(55vh,440px);
+    margin:0;border-radius:6px;box-shadow:0 10px 25px #19365024!important;
+  }
+  .petalintas-site .bottom-sheet,
+  .petalintas-site .bottom-sheet.tall{
+    top:var(--site-search-height);bottom:0;
+    height:calc(100% - var(--site-search-height))!important;
+    max-height:calc(100% - var(--site-search-height))!important;
+    border-top:0;background:#fff;transition:none;
+  }
+  .petalintas-site .sheet-body,.petalintas-site .bottom-sheet.tall .sheet-body{
+    padding:19px 16px 28px;
+  }
+  .petalintas-site .sheet-list{gap:6px}
+  .petalintas-site .route-group-toggle{
+    min-height:40px;border-radius:5px;
+    background:#eef3f4;
+  }
+  .petalintas-site .list-row{
+    min-height:57px;border-radius:5px;
+    background:#fff;
+  }
+  .petalintas-site .route-group{margin-bottom:10px}
+  .web-map-toolbar{
+    display:flex;align-items:center;gap:12px;
+    position:absolute;z-index:570;
+    left:calc(var(--site-sidebar) + 18px);top:16px;
+    max-width:calc(100% - var(--site-sidebar) - 105px);
+  }
+  .web-sidebar-toggle{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    flex:none;min-height:39px;border:1px solid #d5e1e4;border-radius:6px;
+    padding:0 12px;background:#fff;color:#193650;font-size:12px;font-weight:700;
+    box-shadow:0 1px 5px #19365012;
+  }
+  .web-sidebar-toggle:hover{background:#f1f6f6}
+  .web-sidebar-toggle svg{flex:none}
+  .web-region-label{
+    font-size:11px;font-weight:800;letter-spacing:.3px;color:#425f6a;
+    background:#ffffffef;border:1px solid #d6e1e4;border-radius:5px;
+    padding:10px 12px;white-space:nowrap;
+  }
+  .petalintas-site .floating-meta{
+    left:calc(var(--site-sidebar) + 18px);
+    top:68px;max-width:min(470px,calc(100% - var(--site-sidebar) - 120px));
+    padding:7px 10px;background:#ffffffef;font-size:11px;
+  }
+  .petalintas-site .map-controls{top:16px;right:18px}
+  .petalintas-site .map-controls .map-button{
+    width:38px;height:38px;
+  }
+  .petalintas-site.web-sidebar-collapsed .floating-top,
+  .petalintas-site.web-sidebar-collapsed .bottom-sheet{
+    transform:translateX(-102%);visibility:hidden;pointer-events:none;
+  }
+  .petalintas-site.web-sidebar-collapsed .web-map-toolbar{left:18px;max-width:calc(100% - 120px)}
+  .petalintas-site.web-sidebar-collapsed .floating-meta{
+    left:18px;max-width:calc(100% - 110px);
+  }
+}
+@media(min-width:1024px) and (max-width:1179px){
+  .web-region-label{display:none}
+}
+@media(max-width:1023px){
+  .web-map-toolbar,.web-sidebar-heading{display:none!important}
+}
