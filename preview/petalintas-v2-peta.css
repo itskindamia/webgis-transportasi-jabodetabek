@@ -51,4 +51,30 @@ button:disabled{cursor:default;opacity:.5}.app{width:100%;height:100vh;height:10
 @media(min-width:840px){.app{max-width:680px;margin:0 auto;box-shadow:0 0 50px rgba(31,60,79,.13);border-left:1px solid #e1e9ec;border-right:1px solid #e1e9ec}}
 @media(max-width:340px){.brand-copy span{font-size:7px;letter-spacing:1px}.pilot-label{font-size:9px;padding:4px 6px}.map-controls{right:8px}.sheet-body{padding-left:12px;padding-right:12px}}
 @media(max-height:650px){.bottom-sheet{max-height:min(56%,255px)}.bottom-sheet.tall{height:min(56%,255px)}.map-controls{top:141px;right:10px;grid-template-columns:repeat(2,38px);gap:6px}.map-controls .map-button{width:38px;height:38px}.map-controls #zoomIn,.map-controls #zoomOut{display:none}.floating-meta{top:145px;max-width:calc(100% - 118px)}}
+
+/* Shared compact transit line identity. Colors come from the map dataset. */
+.line-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:none;inline-size:42px;block-size:42px;border-radius:12px;
+  padding:0 4px;font-size:16px;font-weight:800;line-height:1;
+  font-variant-numeric:tabular-nums;letter-spacing:-.35px;
+  box-shadow:inset 0 0 0 1px #ffffff33;
+}
+.line-badge-featured{inline-size:46px;block-size:46px;border-radius:13px;font-size:17px}
+.search-badge{inline-size:34px;block-size:34px;border-radius:10px;font-size:13px}
+.route-heading{display:flex;gap:11px;align-items:center;flex:1;min-width:0}
+.route-heading-copy{min-width:0;flex:1}
+.sheet-header>.route-heading-copy{min-width:0;flex:1}
+.route-heading-copy .sheet-title{overflow-wrap:anywhere;margin-bottom:0}
+.list-row>.line-badge{margin-right:1px}
+.list-row>span:nth-child(2){min-width:0;flex:1}
+.search-row>.line-badge{margin-right:1px}
+.search-row>span:nth-child(2){min-width:0}
+@media(max-width:340px){
+  .line-badge{inline-size:38px;block-size:38px;border-radius:11px;font-size:15px}
+  .line-badge-featured{inline-size:42px;block-size:42px;font-size:16px}
+  .search-badge{inline-size:32px;block-size:32px;font-size:12px}
+  .route-heading{gap:8px}
+  .sheet-header{gap:7px}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
