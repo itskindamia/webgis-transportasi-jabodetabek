@@ -39,6 +39,21 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       await page.locator("#resetView").click();
       assert.deepEqual(await page.evaluate(()=>{const s=window.__petalintasPilot.getState();return [s.line,s.status,s.mode]}),[null,"Eksisting","ALL"]);
       await page.locator('button[data-action="routes"]').click();
+      const grouping=await page.evaluate(()=>{
+        const headers=[...document.querySelectorAll(".route-group-toggle")].map(x=>({mode:x.dataset.group,count:Number(x.querySelector(".route-group-count")?.textContent.match(/\d+/)?.[0]||0)}));
+        const brt=[...document.querySelectorAll('#route-group-BRT [data-line]')].map(x=>Number(x.dataset.line.replace("BRT_","")));
+        return {headers,brt};
+      });
+      assert.deepEqual(grouping.headers.map(x=>x.mode),["BRT","MRT","LRT","KRL"]);
+      assert.ok(grouping.brt.length>=10,JSON.stringify(grouping));
+      assert.equal(grouping.brt[0],1);
+      assert.deepEqual(grouping.brt,[...grouping.brt].sort((a,b)=>a-b),"BRT must be sorted 1,2,3,... rather than by route name");
+      assert.equal(grouping.headers[0].count,grouping.brt.length);
+      await page.locator('[data-group="BRT"]').click();
+      assert.equal(await page.locator('[data-group="BRT"]').getAttribute("aria-expanded"),"false");
+      assert.equal(await page.locator('#route-group-BRT [data-line]').count(),0);
+      await page.locator('[data-group="BRT"]').click();
+      assert.equal(await page.locator('[data-group="BRT"]').getAttribute("aria-expanded"),"true");
       assert.equal((await page.locator('button[data-line="BRT_03"] .line-badge').innerText()).trim(),"3");
       assert.equal(await page.locator('button[data-line="BRT_03"] .line-badge').evaluate(e=>getComputedStyle(e).color),"rgb(16, 43, 58)");
       await page.locator('button[data-line="BRT_01"]').click();
