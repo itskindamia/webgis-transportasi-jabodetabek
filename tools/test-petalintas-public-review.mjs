@@ -29,7 +29,7 @@ for(const [width,height] of sizes){
       assert.match(await page.locator("#feedbackStatus").innerText(),/Lengkapi lima aspek/);
       assert.ok(await page.locator("#reviewOutput").isHidden());
       for(const [i,name] of ["nama","tagline","logo","tujuan","antarmuka"].entries()){
-        await page.locator('input[name="'+name+'"][value="'+(i+1)+'"]').check({force:true});
+        await page.locator('input[name="'+name+'"][value="'+(i+1)+'"]+span').click();
         assert.ok(await page.locator('input[name="'+name+'"][value="'+(i+1)+'"]').isChecked());
       }
       await page.locator("#perspective").selectOption("Penggemar transportasi");
