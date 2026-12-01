@@ -32,15 +32,25 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       await page.locator('input[name="status"][value="Rencana"]').click();
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().status),"Rencana");
       await page.locator('button[data-action="routes"]').click();
+      assert.equal((await page.locator('button[data-line="BRT_15"] .line-badge').innerText()).trim(),"15");
       await page.locator('button[data-line="BRT_15"]').click();
+      assert.equal((await page.locator(".line-badge-featured").innerText()).trim(),"15");
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().line),"BRT_15");
       await page.locator("#resetView").click();
       assert.deepEqual(await page.evaluate(()=>{const s=window.__petalintasPilot.getState();return [s.line,s.status,s.mode]}),[null,"Eksisting","ALL"]);
       await page.locator('button[data-action="routes"]').click();
+      assert.equal((await page.locator('button[data-line="BRT_03"] .line-badge').innerText()).trim(),"3");
+      assert.equal(await page.locator('button[data-line="BRT_03"] .line-badge').evaluate(e=>getComputedStyle(e).color),"rgb(16, 43, 58)");
       await page.locator('button[data-line="BRT_01"]').click();
+      assert.equal((await page.locator(".line-badge-featured").innerText()).trim(),"1");
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().line),"BRT_01");
       await page.locator('button[data-dir="A"]').click();
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().dir),"A");
+      for(const [searchKey,badgeText] of [["MRT_NS","NS"],["LRT_JB_BK","BK"],["KRL_CK","CK"]]){
+        await page.locator("#search").fill(searchKey);
+        assert.equal((await page.locator('[data-search-line="'+searchKey+'"] .line-badge').innerText()).trim(),badgeText);
+      }
+      await page.locator("#clearSearch").click();
       await page.locator("#search").fill("Blok M");
       await page.locator('[data-search-stop]').first().click();
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().view),"stop");
