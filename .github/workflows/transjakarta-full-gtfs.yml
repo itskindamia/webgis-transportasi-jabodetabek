@@ -1,0 +1,95 @@
+name: PetaLintas Full Transjakarta GTFS
+on:
+  pull_request:
+    paths:
+      - "scripts/build_transjakarta_gtfs.py"
+      - "tools/test_transjakarta_full_gtfs.py"
+      - ".github/workflows/transjakarta-full-gtfs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build_transjakarta_gtfs.py"
+      - "tools/test_transjakarta_full_gtfs.py"
+      - ".github/workflows/transjakarta-full-gtfs.yml"
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tj-gtfs-refresh
+  cancel-in-progress: false
+jobs:
+  build-full-feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify converter on a controlled fixture
+        run: python -m unittest discover -s tools -p 'test_transjakarta_full_gtfs.py' -v
+      - name: Retrieve official Transjakarta GTFS
+        shell: bash
+        run: |
+          curl --fail --location --show-error --silent \
+            --retry 3 --retry-delay 3 --connect-timeout 25 --max-time 240 \
+            --user-agent "PetaLintas-GTFS-Importer/1.0" \
+            "https://gtfs.transjakarta.co.id/files/file_gtfs.zip" \
+            --output /tmp/transjakarta-official-gtfs.zip
+          test -s /tmp/transjakarta-official-gtfs.zip
+          python - <<'PY'
+          import zipfile
+          path="/tmp/transjakarta-official-gtfs.zip"
+          with zipfile.ZipFile(path) as feed:
+              available={name.lower().split("/")[-1] for name in feed.namelist()}
+              required={"routes.txt","trips.txt","stop_times.txt","stops.txt"}
+              assert required<=available, f"GTFS required files missing: {required-available}"
+              print("Official ZIP verified:",sorted(available))
+          PY
+      - name: Build all routes, directions, stop sequences and map geometry
+        shell: bash
+        run: |
+          python scripts/build_transjakarta_gtfs.py \
+            --zip /tmp/transjakarta-official-gtfs.zip \
+            --output-dir petalintas/data
+          python - <<'PY'
+          import json, pathlib
+          folder=pathlib.Path("petalintas/data")
+          index=json.loads((folder/"transjakarta-index.json").read_text())
+          detail=json.loads((folder/"transjakarta-patterns.json").read_text())
+          m=index["meta"]
+          assert len(index["routes"])==m["routes"]
+          assert len(detail["patterns"])==m["routes"]
+          assert len(index["routes"])>=200, "Unusually small GTFS snapshot; refusing to publish"
+          assert len(index["stops"])>1000, "Unusually small GTFS stops subset"
+          assert m["routes"]>=len({s["id"] for s in index["segments"]})
+          assert all(r["id"] in detail["patterns"] for r in index["routes"])
+          assert len(index["segments"])>0, "No geometry derived from official shapes"
+          print("GTFS CI:",m["routes"],"routes,",len(index["segments"]),"primary segments,",m["route_patterns"],"patterns,",m["stops"],"stops")
+          print("Output bytes:",[(p.name,p.stat().st_size) for p in folder.glob("*.json")])
+          PY
+      - name: Save QA summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: transjakarta-full-gtfs-manifest
+          path: petalintas/data/transjakarta-manifest.json
+          retention-days: 30
+      - name: Publish generated feed derivatives to main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          git config user.name "petalintas-gtfs-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f petalintas/data/transjakarta-index.json \
+            petalintas/data/transjakarta-patterns.json \
+            petalintas/data/transjakarta-manifest.json
+          if git diff --cached --quiet; then
+            echo "GTFS feed unchanged"
+            exit 0
+          fi
+          git commit -m "data(gtfs): refresh all official Transjakarta routes [skip ci]"
+          git push origin HEAD:main
