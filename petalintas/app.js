@@ -9,6 +9,7 @@ const STATUSES=["GTFS","Eksisting","Dalam Pembangunan","Rencana","Usulan","Skena
 const MODES=["ALL","TJ","MRT","LRT","KRL"];
 const state={data:null,mode:"ALL",status:"ALL",line:null,dir:"ALL",stop:null,view:"summary",beforeNotice:"summary"};
 let map,tiles,segmentLayers=[],stopLayers=[],lineById=new Map(),selectedMarker=null,activeFetch=null;
+let gtfsPatterns=null,gtfsPatternPromise=null,gtfsPatternError="",activePattern=null,patternLayer=null;
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const statusClass=s=>s==="Eksisting"?"status-tag":"status-tag planned";
 const niceDir=x=>String(x||"").replace(/^BRT_\d+:/,"").replaceAll(" / ","/").trim();
@@ -78,8 +79,40 @@ function setStatus(status){
   state.view="summary";
   renderSheet();
 }
+function clearGtfsPattern(){
+  if(patternLayer&&map?.hasLayer(patternLayer))map.removeLayer(patternLayer);
+  patternLayer=null;activePattern=null;
+}
+async function fetchGtfsPatterns(){
+  if(gtfsPatterns||gtfsPatternPromise)return gtfsPatternPromise;
+  gtfsPatternPromise=(async()=>{
+    try{
+      const response=await fetch("../petalintas/data/transjakarta-patterns.json");
+      if(!response.ok)throw new Error("HTTP "+response.status);
+      const data=await response.json();
+      if(!data.patterns)throw new Error("Missing pattern index");
+      gtfsPatterns=data;gtfsPatternError="";
+    }catch(err){gtfsPatternError="Detail variasi rute tidak dapat dimuat";console.warn(err)}
+    finally{gtfsPatternPromise=null;renderSheet()}
+  })();
+  return gtfsPatternPromise;
+}
+function chooseGtfsPattern(index){
+  const r=lineById.get(state.line),patterns=gtfsPatterns?.patterns?.[state.line];
+  const pattern=patterns?.[index];
+  if(!r||r.mode!=="TJ"||!pattern||!Array.isArray(pattern.geometry)||pattern.geometry.length<2)return;
+  clearGtfsPattern();
+  activePattern=index;
+  patternLayer=L.polyline(pattern.geometry.map(c=>[c[1],c[0]]),{
+    color:routeColor(r),weight:7,opacity:.97,interactive:false,lineCap:"round",lineJoin:"round"
+  }).addTo(map);
+  fitBounds(patternLayer.getBounds(),15);
+  renderSheet();
+}
+
 function chooseLine(id){
   const r=lineById.get(id);if(!r)return;
+  clearGtfsPattern();
   if(state.mode!=="ALL" && state.mode!==r.mode)state.mode=r.mode;
   if(state.status!=="ALL"&&!r.statuses.includes(state.status))state.status=r.statuses[0]||"ALL";
   state.line=id;state.dir="ALL";state.stop=null;state.view="summary";
@@ -88,8 +121,10 @@ function chooseLine(id){
   const bounds=L.latLngBounds([]);
   segmentLayers.filter(x=>x.info.id===id && segmentMatches(x.info)).forEach(x=>bounds.extend(x.layer.getBounds()));
   fitBounds(bounds,14);renderSheet();clearSearch();
+  if(r.mode==="TJ")void fetchGtfsPatterns();
 }
 function chooseDirection(d){
+  clearGtfsPattern();
   state.dir=d;updateLayers();renderSheet();
   let bounds=L.latLngBounds([]);
   segmentLayers.filter(x=>x.info.id===state.line && segmentMatches(x.info) && directionMatches(x.info)).forEach(x=>bounds.extend(x.layer.getBounds()));
@@ -185,6 +220,32 @@ function renderSheet(){
       }
     }
     h+='<div class="buttons"><button class="button primary" data-action="routes">'+(r?"Ganti lin":"Pilih lin")+'</button><button class="button" data-action="'+(r?"clear":"filters")+'">'+(r?"Semua jaringan":"Filter status")+'</button></div>';
+    if(r?.mode==="TJ"){
+      h+='<section class="gtfs-pattern-panel"><div class="eyebrow">POLA LAYANAN GTFS</div>'+
+          '<p class="sheet-description">Kategori feed: '+esc(r.category)+'. Tercatat '+r.pattern_count+' pola perjalanan; tidak semuanya selalu beroperasi pada hari yang sama.</p>';
+      const patterns=gtfsPatterns?.patterns?.[r.id];
+      if(!patterns){
+        h+='<p class="sheet-description">'+(gtfsPatternError?esc(gtfsPatternError):"Memuat pola perjalanan…")+'</p>';
+        if(gtfsPatternError)h+='<button class="button" data-action="retry-gtfs-patterns">Coba lagi</button>';
+      }else{
+        h+='<div class="gtfs-pattern-list">';
+        patterns.forEach((p,i)=>{
+          const dir=p.direction_id==="0"?"Arah 0":p.direction_id==="1"?"Arah 1":"Arah lain";
+          h+='<button class="gtfs-pattern-button" data-pattern="'+i+'" aria-pressed="'+(activePattern===i)+'"'+(!p.geometry.length?' disabled':'')+'><span><strong>'+esc(p.headsign||dir)+'</strong><small>'+esc(dir)+' · '+p.trips+' perjalanan dalam feed · '+p.stop_times.length+' titik</small></span><span aria-hidden="true">'+(activePattern===i?"✓":"›")+'</span></button>';
+        });
+        h+='</div>';
+        if(activePattern!==null&&patterns[activePattern]){
+          const chosen=patterns[activePattern];
+          h+='<details class="gtfs-stop-sequence"><summary>Urutan pemberhentian ('+chosen.stop_times.length+')</summary><ol>';
+          chosen.stop_times.forEach(item=>{
+            const sid=item[0],stop=state.data.stops.find(x=>x.id==="TJSTOP_"+sid);
+            h+='<li><button data-gtfs-stop="'+esc(sid)+'">'+esc(stop?.n||sid)+'</button></li>';
+          });
+          h+='</ol></details>';
+        }
+      }
+      h+='</section>';
+    }
   }else if(state.view==="routes"){
     h='<div class="sheet-header"><div><div class="eyebrow">DAFTAR JARINGAN</div><h2 class="sheet-title">Pilih lin</h2></div><button class="button" data-action="summary">Tutup</button></div>';
     h+='<p class="sheet-description">'+routes.length+' lin sesuai filter '+esc(state.status==="ALL"?"semua status":state.status)+'. Pilih untuk menonjolkan trase.</p><div class="sheet-list">';
@@ -474,11 +535,14 @@ function bind(){
       renderSheet();
       body.scrollTop=Math.max(0,Math.min(previousScroll,body.scrollHeight-body.clientHeight));
     }
+    else if(b.dataset.pattern!==undefined)chooseGtfsPattern(Number(b.dataset.pattern));
+    else if(b.dataset.gtfsStop){const target=state.data.stops.find(x=>x.id==="TJSTOP_"+b.dataset.gtfsStop);selectStop(target)}
+    else if(b.dataset.action==="retry-gtfs-patterns"){gtfsPatternError="";void fetchGtfsPatterns()}
     else if(b.dataset.line)chooseLine(b.dataset.line);
     else if(b.dataset.stop){const s=state.data.stops.find(x=>x.id===b.dataset.stop);selectStop(s)}
     else if(b.dataset.action==="atlas-profile"&&state.stop)showAtlasStop(state.stop.id);
     else if(b.dataset.dir)chooseDirection(b.dataset.dir);
-    else if(b.dataset.action==="clear"){state.line=null;state.dir="ALL";state.stop=null;updateLayers();setView("summary")}
+    else if(b.dataset.action==="clear"){clearGtfsPattern();state.line=null;state.dir="ALL";state.stop=null;updateLayers();setView("summary")}
     else if(["summary","routes","filters","stops"].includes(b.dataset.action))setView(b.dataset.action);
   });
   body.addEventListener("change",e=>{if(e.target.matches('input[name="status"]'))setStatus(e.target.value)});
