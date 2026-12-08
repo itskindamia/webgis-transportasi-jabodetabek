@@ -72,6 +72,17 @@ for(const [width,height] of [[320,568],[390,844],[840,800],[1366,768],[1920,1080
       assert.equal(await page.locator('#atlasPage .atlas-category').count(),4);
       await page.locator('button[data-tab="Menu"]').click();
       assert.equal(await page.locator('#menuPage .menu-item').count(),5);
+      await page.locator('#menuPage [data-menu-nav="pengembangan"]').click();
+      assert.match(await page.locator('#menuPage').innerText(),/Status dalam dataset/);
+      await page.locator('#menuPage [data-menu-nav="data"]').click();
+      const dataCopy=await page.locator('#menuPage').innerText();
+      assert.match(dataCopy,/28/);
+      assert.match(dataCopy,/167/);
+      assert.match(dataCopy,/503/);
+      await page.locator('#menuPage [data-menu-nav="home"]').click();
+      await page.locator('#menuPage [data-menu-nav="panduan"]').click();
+      assert.equal(await page.locator('#menuPage .menu-guide-steps li').count(),5);
+      await page.locator('#menuPage [data-menu-nav="home"]').click();
       await page.locator('#menuPage [data-menu-nav="tentang"]').click();
       assert.match(await page.locator('#menuPage').innerText(),/Jelajahi jaringan. Pahami keterhubungan/);
       await page.locator('button[data-tab="Peta"]').click();
