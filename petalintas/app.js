@@ -201,10 +201,10 @@ function renderSheet(){
     if(!routes.length)h+='<div class="note">Belum ada lin dengan kombinasi filter ini. Coba status lain.</div>';
   }else if(state.view==="filters"){
     h='<div class="sheet-header"><div><div class="eyebrow">PENGATURAN PETA</div><h2 class="sheet-title">Filter jaringan</h2></div><button class="button" data-action="summary">Tutup</button></div>';
-    h+='<p class="sheet-description">Pilih status jaringan. Status berlaku pada geometri trase dan titik sesuai atribut sumber.</p><div class="status-list">';
+    h+='<p class="sheet-description">GTFS berarti tercantum dalam feed resmi, bukan konfirmasi layanan sedang aktif. Status lainnya mengikuti data kereta.</p><div class="status-list">';
     const options=[["ALL","Semua status"],...STATUSES.map(x=>[x,x])];
     options.forEach(([value,label])=>{h+='<label class="radio-row"><input name="status" type="radio" value="'+esc(value)+'" '+(state.status===value?"checked":"")+'><span>'+esc(label)+'</span></label>'});
-    h+='</div><div class="note">Rencana, usulan, dan skenario dibedakan dari jaringan operasional. Data tanpa trase terverifikasi tidak digambarkan sebagai jalur nyata.</div>';
+    h+='</div><div class="note">Rencana, usulan, dan skenario dibedakan dari jaringan operasional. Pola bus mengikuti geometri GTFS; layanan aktual tetap perlu dicek di operator.</div>';
   }else if(state.view==="stop" && state.stop){
     const s=state.stop,labels=cleanIntegration(s.integrasi);
     h='<div class="sheet-header"><div><div class="eyebrow">'+esc(s.m)+' · TITIK TERPILIH</div><h2 class="sheet-title">'+esc(s.n)+'</h2></div><span class="'+statusClass(s.s)+'">'+esc(s.s)+'</span></div>';
@@ -378,23 +378,25 @@ function renderDevelopmentPage(){
    '<section class="info-card menu-detail-section"><h2>Pengembangan berikutnya</h2><p>Profil wilayah, statistik spasial, dan pelayanan per wilayah masih memerlukan batas administrasi serta data pendukung yang dapat diverifikasi. Bagian tersebut belum ditampilkan sebagai hasil analisis.</p><p>Rencana, usulan, dan skenario pada peta adalah kategori data; jangan menafsirkannya otomatis sebagai komitmen pembangunan resmi.</p><button class="atlas-action secondary" data-menu-nav="data">Lihat sumber dan metodologi</button></section>';
 }
 function renderDataPage(){
-  if(!state.data)return '<section class="info-card"><p>Ringkasan dataset sedang dimuat.</p></section>';
-  const d=state.data;
-  const sources=[
-    ["Jalur BRT","brt_route.geojson"],
-    ["Halte BRT","brt_stop.geojson"],
-    ["Jalur kereta","rail_route.geojson"],
-    ["Stasiun kereta","rail_stop.geojson"]
-  ];
-  const sourceRows=sources.map(x=>{
-    const href="https://github.com/itskindamia/webgis-transportasi-jabodetabek/blob/main/data/"+encodeURIComponent(x[1]);
-    return '<a href="'+href+'" target="_blank" rel="noopener noreferrer"><span><strong>'+esc(x[0])+'</strong><small>data/'+esc(x[1])+'</small></span><span aria-hidden="true">↗</span></a>';
-  }).join("");
-  const records=[["Lin",d.routes.length],["Segmen trase",d.segments.length],["Rekaman titik",d.stops.length]];
-  return '<section class="info-card menu-detail-section"><h2>Data tampilan PetaLintas</h2><p>Peta saat ini menggunakan data turunan GeoJSON yang diringkas untuk ditampilkan di browser. Data asal tidak diubah oleh proses penyajian ini.</p><div class="atlas-card-grid">'+records.map(x=>'<div class="atlas-stat"><span class="value">'+x[1]+'</span><span class="stat-label">'+x[0]+'</span></div>').join("")+'</div><p class="menu-detail-note">Rekaman titik bukan jumlah halte atau stasiun fisik unik. Pemecahan per arah dapat menghasilkan lebih dari satu rekaman untuk satu lokasi.</p></section>'+
-   '<section class="info-card menu-detail-section"><h2>Dataset sumber</h2><p>Sumber internal proyek yang direferensikan dalam berkas data tampilan. Tautan berikut menuju repositori publik, bukan dokumen operasional operator.</p><div class="about-links">'+sourceRows+'</div></section>'+
-   '<section class="info-card menu-detail-section"><h2>Metode dan batas penggunaan</h2><ul class="menu-detail-list"><li>Geometri jalur dan titik dipublikasikan sebagai data GeoJSON ringan untuk eksplorasi spasial.</li><li>Data tampilan ini bukan GTFS, tidak menyediakan jadwal perjalanan maupun petunjuk transfer pejalan kaki.</li><li>Status Eksisting, Dalam Pembangunan, Rencana, Usulan, Skenario, dan Nonaktif mengikuti atribut sumber dan harus ditafsirkan sesuai asalnya.</li><li>Contoh profil wilayah pada Atlas belum menghasilkan statistik berbasis batas administrasi.</li><li>Peta dasar OpenStreetMap dan pustaka Leaflet memiliki ketentuan penggunaan serta atribusi terpisah.</li></ul><div class="about-links"><a href="https://github.com/itskindamia/webgis-transportasi-jabodetabek/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer"><span><strong>Lisensi dan sumber pihak ketiga</strong><small>Atribusi data, peta dasar, font, dan aset</small></span><span aria-hidden="true">↗</span></a><a href="https://github.com/itskindamia/webgis-transportasi-jabodetabek" target="_blank" rel="noopener noreferrer"><span><strong>Repositori PetaLintas</strong><small>Kode, berkas data, dan dokumentasi</small></span><span aria-hidden="true">↗</span></a></div></section>';
+  if(!state.data)return '<section class="info-card"><p>Data sedang dimuat.</p></section>';
+  const d=state.data,m=d.gtfs||{},rail=d.routes.filter(x=>x.mode!=="TJ");
+  const stats=[["Rute Transjakarta",m.routes||0],["Pola perjalanan GTFS",m.route_patterns||0],["Pemberhentian GTFS",m.stops||0],["Lin kereta",rail.length]];
+  const cards=stats.map(x=>'<div class="atlas-stat"><span class="value">'+x[1]+'</span><span class="stat-label">'+esc(x[0])+'</span></div>').join("");
+  return '<section class="info-card menu-detail-section"><h2>Data resmi GTFS Transjakarta</h2>'+
+    '<p>Peta bus menggunakan seluruh entri rute resmi Transjakarta, termasuk BRT, non-BRT, Mikrotrans, dan kelompok layanan lain yang tersedia dalam feed.</p>'+
+    '<div class="atlas-card-grid">'+cards+'</div>'+
+    '<p class="menu-detail-note">Diambil pada '+esc(m.captured_date||"tanggal tidak diketahui")+' · SHA256 '+esc((m.sha256||"").slice(0,16))+'…</p>'+
+    '<p>Terdaftar dalam GTFS tidak otomatis berarti sedang beroperasi hari ini. Peta ini tidak menampilkan posisi bus real-time.</p></section>'+
+    '<section class="info-card menu-detail-section"><h2>Asal data dan metode</h2>'+
+    '<p>Data rute berasal dari <code>routes.txt</code>, <code>trips.txt</code>, <code>stops.txt</code>, <code>stop_times.txt</code>, dan <code>shapes.txt</code>. Geometri dari shapes.txt disederhanakan untuk peta, sementara variasi pola tetap disimpan.</p>'+
+    '<div class="about-links">'+
+    '<a href="https://gtfs.transjakarta.co.id/files/file_gtfs.zip" target="_blank" rel="noopener noreferrer"><span><strong>Unduh GTFS Transjakarta</strong><small>Feed resmi PT Transportasi Jakarta</small></span><span aria-hidden="true">↗</span></a>'+
+    '<a href="https://github.com/itskindamia/webgis-transportasi-jabodetabek/blob/main/scripts/build_transjakarta_gtfs.py" target="_blank" rel="noopener noreferrer"><span><strong>Pengolahan GTFS PetaLintas</strong><small>Importer otomatis dan kode sumber</small></span><span aria-hidden="true">↗</span></a>'+
+    '<a href="https://github.com/itskindamia/webgis-transportasi-jabodetabek/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer"><span><strong>Kredit dan lisensi</strong><small>Ketentuan data serta peta dasar</small></span><span aria-hidden="true">↗</span></a></div></section>'+
+    '<section class="info-card menu-detail-section"><h2>Jaringan rel</h2><p>'+rail.length+' lin MRT, LRT, dan KRL menggunakan data tampilan kereta tersendiri. Dataset tersebut bukan GTFS Transjakarta.</p>'+
+    '<p class="menu-detail-note">Rute GTFS bukan navigasi turn-by-turn, dan data kereta masih mengikuti klasifikasi sumber GIS sebelumnya. Verifikasi layanan langsung pada operator.</p></section>';
 }
+
 function renderGuidePage(){
   const steps=[
     ["01","Pilih moda","Di Peta, gunakan Transjakarta, MRT, LRT, KRL, atau Semua. Filter status dapat dibuka melalui kontrol lapisan."],
