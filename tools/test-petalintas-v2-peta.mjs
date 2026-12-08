@@ -101,8 +101,28 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       await page.locator('button[data-tab="Menu"]').click();
       assert.equal(await page.locator("#menuPage .menu-item").count(),5);
       await page.locator('#menuPage [data-menu-nav="data"]').click();
-      assert.match(await page.locator("#menuPage").innerText(),/28/);
-      assert.match(await page.locator("#menuPage").innerText(),/503/);
+      const dataPage=await page.locator("#menuPage").innerText();
+      assert.match(dataPage,/28/);
+      assert.match(dataPage,/503/);
+      assert.match(dataPage,/167/);
+      assert.match(dataPage,/Data tampilan PetaLintas/);
+      assert.match(dataPage,/bukan GTFS/i);
+      assert.equal(await page.locator("#menuPage .about-links a").count(),6);
+      await page.locator('#menuPage [data-menu-nav="home"]').click();
+      await page.locator('#menuPage [data-menu-nav="pengembangan"]').click();
+      const development=await page.locator("#menuPage").innerText();
+      assert.match(development,/Status dalam dataset/);
+      assert.match(development,/Dalam Pembangunan/);
+      assert.match(development,/Skenario/);
+      assert.equal(await page.locator("#menuPage .menu-mode-grid .atlas-stat").count(),4);
+      await page.locator('#menuPage [data-menu-nav="data"]').click();
+      assert.match(await page.locator("#menuPage").innerText(),/Metode dan batas penggunaan/);
+      await page.locator('#menuPage [data-menu-nav="home"]').click();
+      await page.locator('#menuPage [data-menu-nav="panduan"]').click();
+      assert.equal(await page.locator("#menuPage .menu-guide-steps li").count(),5);
+      await page.locator('#menuPage [data-menu-nav="home"]').click();
+      await page.locator('#menuPage [data-menu-nav="analisis"]').click();
+      assert.match(await page.locator("#menuPage").innerText(),/Analisis belum dipublikasikan/);
       await page.locator('#menuPage [data-menu-nav="home"]').click();
       await page.locator('#menuPage [data-menu-nav="tentang"]').click();
       assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().menuScreen),"tentang");
@@ -110,7 +130,7 @@ for(const [width,height] of [[320,568],[390,844],[412,915]]) {
       for(const phrase of ["PetaLintas","Jelajahi jaringan. Pahami keterhubungan.","Filosofi nama","Informasi proyek","Identitas visual","Sumber & kredit","Simbol masih konsep"]){
         assert.ok(about.includes(phrase),"Missing About section: "+phrase);
       }
-      assert.equal(await page.locator("#menuPage .about-links a").count(),2);
+      assert.equal(await page.locator("#menuPage .about-links a").count(),3);
       assert.equal(await page.locator("#menuPage .about-symbol svg").count(),1);
       assert.equal(await page.locator("#menuPage .about-swatches>div").count(),4);
       await page.locator('#menuPage [data-menu-nav="home"]').click();
