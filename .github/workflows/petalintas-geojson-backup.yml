@@ -1,0 +1,32 @@
+name: PetaLintas Legacy GeoJSON Backup
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/petalintas-geojson-backup.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/petalintas-geojson-backup.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create checksummed legacy source backup
+        shell: bash
+        run: |
+          mkdir -p /tmp/petalintas-backup
+          cp data/brt_route.geojson data/brt_stop.geojson data/rail_route.geojson data/rail_stop.geojson /tmp/petalintas-backup/
+          cp preview/data/petalintas-v2-peta.json /tmp/petalintas-backup/
+          cd /tmp/petalintas-backup
+          sha256sum *.geojson *.json > SHA256SUMS.txt
+          zip -9 -r "${GITHUB_WORKSPACE}/petalintas-legacy-geojson-backup.zip" .
+          unzip -t "${GITHUB_WORKSPACE}/petalintas-legacy-geojson-backup.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petalintas-legacy-source-backup
+          path: petalintas-legacy-geojson-backup.zip
+          retention-days: 14
