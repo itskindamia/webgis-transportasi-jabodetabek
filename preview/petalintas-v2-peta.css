@@ -203,3 +203,32 @@ button:disabled{cursor:default;opacity:.5}.app{width:100%;height:100vh;height:10
 .about-links a>span:last-child{font-size:18px;color:#087f8c}
 .about-disclaimer{background:#eef4f6;border-left:3px solid #a8c4cf;padding:12px 14px;font-size:11px;line-height:1.5;color:#58737f;border-radius:0 9px 9px 0;margin:0}
 @media(max-width:350px){.about-swatches{grid-template-columns:repeat(2,minmax(0,1fr))}.about-facts>div{grid-template-columns:87px minmax(0,1fr)}}
+
+
+/* Menu content: publication-ready data transparency, progress and guidance. */
+.menu-detail-section{gap:12px}
+.menu-detail-section h2{margin:0;font-size:16px;line-height:1.3;color:#193650;font-weight:800}
+.menu-detail-section .atlas-card-grid{gap:8px}
+.menu-detail-section .atlas-stat{min-height:66px}
+.menu-detail-section .atlas-stat .value{font-variant-numeric:tabular-nums}
+.menu-detail-note{font-size:11px!important;line-height:1.55!important;color:#657d87!important}
+.menu-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.menu-scroll-table{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.menu-data-table{width:100%;border-collapse:collapse;min-width:280px;font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums}
+.menu-data-table th,.menu-data-table td{padding:10px 7px;border-bottom:1px solid #e1e9ec;text-align:right;vertical-align:middle}
+.menu-data-table thead th{font-weight:800;background:#edf4f5;color:#31535f}
+.menu-data-table th:first-child{text-align:left}
+.menu-data-table tbody th{font-weight:700;color:#315363}
+.menu-data-table td{color:#4d6772}
+.menu-detail-list{padding-left:18px;margin:0;display:grid;gap:8px;font-size:12px;line-height:1.6;color:#55717d}
+.menu-guide-steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.menu-guide-steps li{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid #e5edef;min-width:0}
+.menu-guide-steps li:last-child{border-bottom:0}
+.menu-guide-number{color:#087f8c;font-size:11px;min-width:25px;line-height:1.7;font-weight:800}
+.menu-guide-steps li>div{min-width:0}
+.menu-guide-steps strong{font-size:13px;line-height:1.4;color:#193650}
+.menu-guide-steps p{margin:4px 0 0;font-size:12px;line-height:1.6;color:#55717d}
+@media(min-width:700px){
+  .menu-detail-section h2{font-size:17px}
+  .menu-mode-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
