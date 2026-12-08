@@ -100,6 +100,36 @@ for(const [width,height] of [[320,568],[390,844],[840,800],[1366,768],[1920,1080
     }finally{await browser.close()}
   });
 }
+test("Full GTFS: all routes and selectable variants",async()=>{
+  const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:["--no-sandbox"]});
+  try{
+    const ctx=await browser.newContext({viewport:{width:1366,height:768}});
+    const page=await ctx.newPage(),errors=[];
+    page.on("pageerror",e=>errors.push(e.message));
+    await page.route("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",r=>r.fulfill({status:200,body:leafletJS,contentType:"text/javascript"}));
+    await page.route("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",r=>r.fulfill({status:200,body:leafletCSS,contentType:"text/css"}));
+    await page.route("**/tile.openstreetmap.org/**",r=>r.fulfill({status:200,body:tile,contentType:"image/png"}));
+    await page.goto(URL,{waitUntil:"domcontentloaded",timeout:30000});
+    await page.waitForFunction(()=>Boolean(window.__petalintasPilot),{timeout:45000});
+    assert.equal(await page.locator(".bottom-nav [data-tab='Peta']").getAttribute("aria-current"),"page");
+    assert.equal(await page.locator(".route-group .route-group-toggle").count(),4);
+    const gtfsLines=await page.locator('#sheetBody [data-line^="TJ_"]').count();
+    assert.equal(gtfsLines,241);
+    await page.locator('#sheetBody [data-line^="TJ_"]').first().click();
+    assert.match(await page.locator("#sheetBody").innerText(),/POLA LAYANAN GTFS/);
+    await page.waitForFunction(()=>document.querySelectorAll(".gtfs-pattern-button").length>0,{timeout:25000});
+    await page.locator(".gtfs-pattern-button:not([disabled])").first().click();
+    assert.equal(await page.locator(".gtfs-pattern-button[aria-pressed='true']").count(),1);
+    assert.equal(await page.locator(".gtfs-stop-sequence").count(),1);
+    await page.locator(".gtfs-stop-sequence summary").click();
+    assert.ok(await page.locator('[data-gtfs-stop]').count()>0);
+    await page.locator('[data-gtfs-stop]').first().click();
+    assert.equal(await page.evaluate(()=>window.__petalintasPilot.getState().view),"stop");
+    assert.deepEqual(errors,[]);
+    await ctx.close();
+  }finally{await browser.close()}
+});
+
 test("PetaLintas canonical About deep link",async()=>{
   const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:["--no-sandbox"]});
   try{
