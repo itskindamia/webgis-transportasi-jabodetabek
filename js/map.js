@@ -82,12 +82,7 @@ function debugGroupEnd() {
 
 
 const BASEMAP_PREVIEWS = {
-  light:
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/14/8474/13053",
-  osm:
-    "https://tile.openstreetmap.org/14/13053/8474.png",
-  satellite:
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/8474/13053"
+  osm: "https://tile.openstreetmap.org/14/13053/8474.png"
 };
 
 /*
@@ -410,16 +405,6 @@ map.getPane("gpsPane").style.zIndex = 490;
    BASEMAP
    ========================================================= */
 
-const lightCanvas = L.tileLayer(
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-  {
-    maxNativeZoom: 16,
-    maxZoom: 20,
-    attribution:
-      'Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, and the GIS user community'
-  }
-);
-
 const osm = L.tileLayer(
   "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
   {
@@ -430,20 +415,7 @@ const osm = L.tileLayer(
   }
 );
 
-const satellite = L.tileLayer(
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-  {
-    maxZoom: 20,
-    attribution:
-      "Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
-  }
-);
-
-const BASEMAPS = {
-  light: lightCanvas,
-  osm,
-  satellite
-};
+const BASEMAPS = { osm };
 
 /*
   Config terpisah untuk miniature basemap.
@@ -451,34 +423,14 @@ const BASEMAPS = {
   mengikuti center/zoom peta utama.
 */
 const BASEMAP_PREVIEW_CONFIG = {
-  light: {
-    url:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    options: {
-      maxNativeZoom: 16,
-      maxZoom: 20
-    }
-  },
-
   osm: {
-    url:
-      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    options: {
-      maxNativeZoom: 19,
-      maxZoom: 20
-    }
-  },
-  satellite: {
-    url:
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    options: {
-      maxZoom: 20
-    }
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    options: { maxNativeZoom: 19, maxZoom: 20 }
   }
 };
 
-let currentBasemap = lightCanvas;
-let currentBasemapType = "light";
+let currentBasemap = osm;
+let currentBasemapType = "osm";
 let basemapOpacity = 1;
 
 const basemapPreviewMaps =
@@ -14725,7 +14677,7 @@ function syncUrlState() {
 
   if (
     currentBasemapType &&
-    currentBasemapType !== "light"
+    currentBasemapType !== "osm"
   ) {
     params.set(
       "basemap",
@@ -17146,10 +17098,7 @@ function routeStructureStyle(feature) {
 
   const base = {
     pane: "routePane",
-    color:
-      currentBasemapType === "satellite"
-        ? "#ffffff"
-        : "rgba(255,255,255,0.96)",
+    color: "rgba(255,255,255,0.96)",
     weight: 1.35 * zoomScale,
     opacity: 0,
     lineCap: "round",
@@ -17236,10 +17185,7 @@ function haloStyle(feature) {
   return {
     pane: "routeHaloPane",
 
-    color:
-      currentBasemapType === "satellite"
-        ? "#ffffff"
-        : "#222222",
+    color: "#222222",
 
     weight:
       (
@@ -17260,16 +17206,8 @@ function haloStyle(feature) {
             ? 0.12
             : (
                 routeComparison
-                  ? (
-                      currentBasemapType === "satellite"
-                        ? 0.66
-                        : 0.34
-                    )
-                  : (
-                      currentBasemapType === "satellite"
-                        ? 0.90
-                        : 0.55
-                    )
+                  ? 0.34
+                  : 0.55
               )
         ) * railHaloOpacityScale
       ),
@@ -29929,18 +29867,8 @@ function syncBasemapPreviews() {
 
 
 createBasemapPreview(
-  "previewLight",
-  "light"
-);
-
-createBasemapPreview(
   "previewOsm",
   "osm"
-);
-
-createBasemapPreview(
-  "previewSatellite",
-  "satellite"
 );
 
 /*
@@ -29948,7 +29876,7 @@ createBasemapPreview(
   Galeri di panel adalah miniature Leaflet yang dinamis.
 */
 currentBasemapThumb.src =
-  BASEMAP_PREVIEWS.light;
+  BASEMAP_PREVIEWS.osm;
 
 
 function setBasemap(type) {
