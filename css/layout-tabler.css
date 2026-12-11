@@ -204,7 +204,7 @@
   .tl-basemap .basemap-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   .tl-basemap h2 { font-size: 14px; margin: 0; font-weight: 650; }
   .basemap-close { display: grid; place-items: center; width: 28px; height: 28px; background: none; border: 0; font-size: 22px; color: #8491a2; }
-  .tl-basemap .basemap-carousel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; overflow: hidden; }
+  .tl-basemap .basemap-carousel { display: grid; grid-template-columns: minmax(90px, 120px); justify-content: center; gap: 9px; overflow: hidden; }
   .tl-basemap .basemap-option { min-width: 0; width: auto; border-radius: 8px; overflow: hidden; padding: 3px; background: white; border: 1px solid var(--tl-border); }
   .tl-basemap .basemap-option.active { border-color: var(--tl-blue); box-shadow: 0 0 0 1px var(--tl-blue); }
   .tl-basemap .basemap-preview-map { width: 100%; height: 62px; border-radius: 5px; pointer-events: none; }

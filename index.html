@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
-    <meta content="default-src 'self'; script-src 'self' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; font-src 'self' data:; img-src 'self' data: blob: https://unpkg.com https://cdnjs.cloudflare.com https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" http-equiv="Content-Security-Policy">
+    <meta content="default-src 'self'; script-src 'self' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; font-src 'self' data:; img-src 'self' data: blob: https://unpkg.com https://cdnjs.cloudflare.com https://tile.openstreetmap.org; connect-src 'self' https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" http-equiv="Content-Security-Policy">
     <meta content="Peta interaktif jaringan BRT, MRT, LRT, dan KRL Jabodetabek untuk eksplorasi jaringan, halte/stasiun, serta integrasi antarmoda." name="description">
     <meta content="strict-origin-when-cross-origin" name="referrer">
     <title>PETA JARINGAN TRANSPORTASI JABODETABEK</title>
@@ -13,7 +13,7 @@
     <link rel="preload" href="assets/fonts/pt-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous">
     <link rel="stylesheet" href="css/tabler-components.css?v=mobile-ux-20261107-1">
     <link rel="stylesheet" href="css/legacy-components.css?v=mobile-ux-20261107-1">
-    <link rel="stylesheet" href="css/layout-tabler.css?v=d5-3">
+    <link rel="stylesheet" href="css/layout-tabler.css?v=basemap-osm-only-20261208-1">
     <link rel="stylesheet" href="css/lrt-popup.css?v=desktop-d3-1">
     <link rel="stylesheet" href="css/font-pt-sans.css?v=mobile-ux-20261107-1">
     <link rel="stylesheet" href="css/mobile-route-discovery.css?v=mobile-20261111-1">
@@ -410,21 +410,13 @@
           </aside>
           <section aria-labelledby="basemapPanelTitle" aria-modal="false" class="basemap-panel tl-basemap card" hidden="" id="basemapPanel" role="dialog">
             <div class="basemap-header">
-              <h2 id="basemapPanelTitle">Pilih Peta Dasar</h2>
+              <h2 id="basemapPanelTitle">Pengaturan Peta Dasar</h2>
               <button aria-label="Tutup" class="basemap-close" id="basemapClose" type="button">×</button>
             </div>
             <div aria-label="Pilihan peta dasar" class="basemap-carousel" id="basemapCarousel">
-              <button class="basemap-option active" data-basemap="light" title="Terang" type="button">
-                <div class="basemap-preview-map" id="previewLight"></div>
-                <span class="basemap-option-label">Terang</span>
-              </button>
-              <button class="basemap-option" data-basemap="osm" title="OpenStreetMap" type="button">
+              <button class="basemap-option active" data-basemap="osm" title="OpenStreetMap" type="button">
                 <div class="basemap-preview-map" id="previewOsm"></div>
                 <span class="basemap-option-label">OSM</span>
-              </button>
-              <button class="basemap-option" data-basemap="satellite" title="Satelit" type="button">
-                <div class="basemap-preview-map" id="previewSatellite"></div>
-                <span class="basemap-option-label">Satelit</span>
               </button>
             </div>
             <div class="basemap-opacity-row">
@@ -676,8 +668,8 @@
                 browser. Koordinat lokasi tidak dikirim ke pengelola WebGIS.
               </li>
                 <li>
-                Peta dasar dan Leaflet dimuat dari OpenStreetMap, Esri, serta CDN Leaflet
-                (unpkg/cdnjs) dan tunduk pada kebijakan masing-masing. Font PT Sans dimuat dari WebGIS.
+                Peta dasar dimuat dari OpenStreetMap; Leaflet dimuat melalui CDN
+                (unpkg/cdnjs). Penggunaan masing-masing tunduk pada kebijakan penyedia. Font PT Sans dimuat dari WebGIS.
               </li>
               </ul>
               <p>
@@ -1023,6 +1015,6 @@
     <script src="js/popup-placement.js?v=d5-7"></script>
     <script src="js/stop-direction-arrows.js?v=d52-1"></script>
     <script src="js/gtfs-k12-adapter.js?v=k12-six-patterns-1"></script>
-    <script src="js/app-loader.js?v=gtfs-k12-six-patterns-1"></script>
+    <script src="js/app-loader.js?v=basemap-osm-only-20261208-1"></script>
   </body>
 </html>
