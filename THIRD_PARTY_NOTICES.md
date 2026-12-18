@@ -29,14 +29,6 @@ Leaflet 1.9.4 tersedia di bawah lisensi BSD 2-Clause.
 - Salinan lisensi berada di `assets/licenses/`. CSS komponen dipilih melalui
   `css/tabler-components.scss`; bundle JavaScript Tabler tidak dimuat.
 
-## Esri basemaps
-
-Basemap Light Gray Canvas dan World Imagery dimuat dari layanan ArcGIS Online.
-Atribusi penyedia data yang dilaporkan oleh masing-masing service ditampilkan
-secara dinamis pada kontrol atribusi peta.
-
-- Esri and data attribution: https://www.esri.com/en-us/legal/terms/data-attributions
-- ArcGIS Online terms of use: https://www.esri.com/en-us/legal/terms/full-master-agreement
 
 ## PT Sans
 
